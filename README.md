@@ -49,7 +49,7 @@ DELIVERY.md     交付说明、验证记录与已知边界
 
 按评审「全部使用英文、字体要大且清晰、公司标志放在右侧或右上角」做了一套备选方案，见
 `banners/v2/`：JFC 用冰蓝编辑风（浅底）、CSCV 用深海军蓝粗体（navy 底），5 个平台尺寸 × 2 品牌共
-10 张，全英文、大字号、logo 右上。当前为提案待选择；v1.2 双语完整包保持不动。预览见
+10 张，全英文、大字号、logo 右上；背景加入品牌色斜纹/点阵/超大描边字与 CSCV 刻度/斜纹块，logo 再次放大。当前为提案待选择；v1.2 双语完整包保持不动。预览见
 `banners/v2/preview/contact-sheet-v2.png` 与 `banners/v2/preview/mockups/`。
 
 更多细节见 `DELIVERY.md` 与 `guide/`。

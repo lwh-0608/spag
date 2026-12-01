@@ -22,6 +22,9 @@ the bilingual v1 layout:
 Shared rules:
 - English only — no Chinese anywhere on the banner.
 - Brand colours only — no pure black ground (the CSCV dark treatment uses brand navy).
+- Background interest (2026-12-01): brand-tinted diagonal rules, dot grid, soft radial glows,
+  an oversized outlined wordmark (JFC / CSCV), plus CSCV registration ticks, a vertical
+  `FIELD DOSSIER` label and an orange hatch block; logos enlarged again on all formats.
 - Headline is the dominant element: ~2× the v1 type size, one clear message.
 - Company logo top-right (not left), enlarged per the 2026-12-01 feedback; official lockup, never recoloured.
 - Fewer elements than v1: eyebrow, rule, headline, one support line, mono meta.

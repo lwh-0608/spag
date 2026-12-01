@@ -435,7 +435,7 @@
         {
           "name": "small_font_warn",
           "ok": true,
-          "detail": "'ON-SITE VERIFIED' 10.0px",
+          "detail": "'FIELD DOSSIER · NANSHA' 10.0px; 'ON-SITE VERIFIED' 10.0px",
           "level": "pass"
         },
         {
@@ -512,7 +512,7 @@
         {
           "name": "small_font_warn",
           "ok": true,
-          "detail": "'CSCV · CHINA SUPPLY CHAI' 10.0px; 'CSCV / FIELD DOSSIER · N' 9.5px; 'ENTITY · CAPACITY · RISK' 10.0px; 'JFC.CONSULTING@OUTLOOK.C' 10.0px",
+          "detail": "'FIELD DOSSIER · NANSHA' 10.0px; 'CSCV · CHINA SUPPLY CHAI' 10.0px; 'CSCV / FIELD DOSSIER · N' 9.5px; 'ENTITY · CAPACITY · RISK' 10.0px; 'JFC.CONSULTING@OUTLOOK.C' 10.0px",
           "level": "pass"
         },
         {
@@ -589,7 +589,7 @@
         {
           "name": "small_font_warn",
           "ok": true,
-          "detail": "'JFC.CONSULTING@OUTLOOK.C' 10.0px",
+          "detail": "'FIELD DOSSIER · NANSHA' 10.0px; 'JFC.CONSULTING@OUTLOOK.C' 10.0px",
           "level": "pass"
         },
         {
@@ -666,7 +666,7 @@
         {
           "name": "small_font_warn",
           "ok": true,
-          "detail": "'CSCV · CHINA SUPPLY CHAI' 10.0px; 'PAID ONLY BY THE BUYER' 10.0px; 'ENTITY · CAPACITY · RISK' 10.0px; 'JFC.CONSULTING@OUTLOOK.C' 10.0px",
+          "detail": "'FIELD DOSSIER' 10.0px; 'CSCV · CHINA SUPPLY CHAI' 10.0px; 'PAID ONLY BY THE BUYER' 10.0px; 'ENTITY · CAPACITY · RISK' 10.0px; 'JFC.CONSULTING@OUTLOOK.C' 10.0px",
           "level": "pass"
         },
         {
@@ -738,6 +738,12 @@
           "name": "min_font",
           "ok": true,
           "detail": "",
+          "level": "pass"
+        },
+        {
+          "name": "small_font_warn",
+          "ok": true,
+          "detail": "'FIELD DOSSIER · NANSHA' 10.0px",
           "level": "pass"
         },
         {

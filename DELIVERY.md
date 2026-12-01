@@ -88,6 +88,7 @@ $PY guide/build_guide.py            # 指南 PDF
 - 版式：JFC「冰蓝编辑风」浅色底 + navy 大字；CSCV「深海军蓝粗体（NAVY BOLD）」品牌 navy 底 + 纸色大字；两套都是全英文、标题字号约为 v1 的 2 倍、官方 logo 在右上角（已按 2026-12-01 反馈放大），元素更少、留白更大。
 - 尺寸与安全区沿用 v1.2 的 5 个平台规格；自动 QA：10/10 通过（含「全英文、零中文字符」检查）。
 - 预览：`banners/v2/preview/contact-sheet-v2.png`、`banners/v2/preview/mockups/*.png`（v1.2 → v2 平台示意图）、`banners/v2/preview/safe-zones/`。
+- 背景与 logo（2026-12-01 第二轮反馈）：加入品牌色斜纹、点阵、柔光、超大描边字（JFC / CSCV），CSCV 另加刻度线、竖排 FIELD DOSSIER 与橙色斜纹块；所有格式 logo 再次放大。
 - 状态：**提案，待业务选择**。若采用 v2，则以其替换 v1.2 横幅并同步更新本指南；若不采用，v1.2 双语版本仍为当前交付。
 
 ## 8. 来源与口径 / Sources
