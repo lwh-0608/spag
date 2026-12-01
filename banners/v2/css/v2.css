@@ -1,0 +1,131 @@
+/* V2 — ENGLISH BOLD. Alternative design direction to the bilingual v1 kit.
+   Constraints from review (2026-12-01): all English, larger / clearer type,
+   company logo on the right or top-right.
+   Two treatments of one system:
+     .jfc  — ICE EDITORIAL (light ice field, navy type, colour logo)
+     .cscv — NAVY BOLD (brand navy field, paper type, white logo)
+   Layout positions live in each banner HTML; this file carries the shared
+   colour / type / decoration vocabulary. */
+
+.v2 { position: relative; overflow: hidden; }
+.v2 img { display: block; }
+.v2 .v2-logo { position: absolute; }
+.v2 .v2-eyebrow { position: absolute; text-transform: uppercase; letter-spacing: .20em; white-space: nowrap; }
+.v2 .v2-headline { position: absolute; font-weight: 800; letter-spacing: -.025em; line-height: 1.02; white-space: nowrap; }
+.v2 .v2-sub { position: absolute; line-height: 1.3; white-space: nowrap; }
+.v2 .v2-meta { position: absolute; letter-spacing: .10em; text-transform: uppercase; white-space: nowrap; }
+.v2 .v2-rule { position: absolute; }
+.v2 .v2-line { position: absolute; height: 1px; }
+.v2 .v2-grid { position: absolute; inset: 0; pointer-events: none; }
+.v2 .v2-frame { position: absolute; pointer-events: none; }
+.v2 .v2-leaf { position: absolute; pointer-events: none; }
+.v2 .v2-leaf img { height: 100%; width: auto; }
+
+/* ---------------- JFC — ICE EDITORIAL ---------------------------------- */
+.v2.jfc {
+  background-color: #e7f0fd;
+  background-image:
+    radial-gradient(1100px 520px at 88% 4%, rgba(44,99,224,.16), transparent 62%),
+    radial-gradient(900px 480px at 4% 100%, rgba(10,41,91,.10), transparent 62%),
+    repeating-linear-gradient(135deg, rgba(44,99,224,.06) 0 2px, transparent 2px 18px),
+    radial-gradient(rgba(10,41,91,.14) 1.1px, transparent 1.3px),
+    linear-gradient(118deg, #f8fbff 0%, #e7f0fd 56%, #dbe8fb 100%);
+  background-size: auto, auto, auto, 20px 20px, auto;
+  color: #0a295b;
+  font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+}
+.v2.jfc .v2-grid {
+  background-image:
+    repeating-linear-gradient(90deg, rgba(10,41,91,.05) 0 1px, transparent 1px 112px),
+    repeating-linear-gradient(0deg,  rgba(10,41,91,.04) 0 1px, transparent 1px 112px);
+  -webkit-mask-image: radial-gradient(130% 100% at 16% 0%, #000 0%, transparent 76%);
+          mask-image: radial-gradient(130% 100% at 16% 0%, #000 0%, transparent 76%);
+}
+.v2.jfc .v2-frame { border: 1px solid rgba(10,41,91,.13); }
+.v2.jfc .v2-eyebrow { color: #4a6798; }
+.v2.jfc .v2-headline { font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif; font-weight: 600; color: #0a295b; }
+.v2.jfc .v2-sub { color: #33517f; }
+.v2.jfc .v2-meta { font-family: "SF Mono", "JetBrains Mono", Menlo, monospace; color: #6a83a8; }
+.v2.jfc .v2-rule { background: #2c63e0; }
+.v2.jfc .v2-line { background: rgba(10,41,91,.18); }
+
+/* ---------------- CSCV — NAVY BOLD ------------------------------------- */
+.v2.cscv {
+  background-color: #0a295b;
+  background-image:
+    radial-gradient(900px 460px at 82% 10%, rgba(255,77,0,.13), transparent 60%),
+    radial-gradient(700px 420px at 10% 100%, rgba(44,99,224,.22), transparent 65%),
+    repeating-linear-gradient(135deg, rgba(241,237,227,.05) 0 2px, transparent 2px 20px),
+    radial-gradient(rgba(241,237,227,.12) 1.1px, transparent 1.3px),
+    linear-gradient(120deg, #071c3e 0%, #0a295b 58%, #0c3068 100%);
+  background-size: auto, auto, auto, 22px 22px, auto;
+  color: #f1ede3;
+  font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+}
+.v2.cscv .v2-grid {
+  background-image:
+    repeating-linear-gradient(90deg, rgba(241,237,227,.06) 0 1px, transparent 1px 112px),
+    repeating-linear-gradient(0deg,  rgba(241,237,227,.05) 0 1px, transparent 1px 112px);
+  -webkit-mask-image: radial-gradient(130% 100% at 84% 0%, #000 0%, transparent 76%);
+          mask-image: radial-gradient(130% 100% at 84% 0%, #000 0%, transparent 76%);
+}
+.v2.cscv .v2-frame { border: 1px solid rgba(241,237,227,.16); }
+.v2.cscv .v2-eyebrow { font-family: "JetBrains Mono", "SF Mono", Menlo, monospace; color: #ff4d00; }
+.v2.cscv .v2-headline { font-family: "Archivo", "Helvetica Neue", Arial, sans-serif; font-weight: 800; color: #f1ede3; letter-spacing: -.03em; }
+.v2.cscv .v2-sub { color: #c9c4b8; }
+.v2.cscv .v2-meta { font-family: "JetBrains Mono", "SF Mono", Menlo, monospace; color: #8a857a; }
+.v2.cscv .v2-rule { background: #ff4d00; }
+.v2.cscv .v2-line { background: rgba(241,237,227,.28); }
+.v2.cscv .v2-proof { position: absolute; font-family: "JetBrains Mono", "SF Mono", Menlo, monospace; color: #ff4d00; letter-spacing: .18em; text-transform: uppercase; white-space: nowrap; }
+.v2.cscv .v2-three { position: absolute; font-family: "JetBrains Mono", "SF Mono", Menlo, monospace; color: #c9c4b8; letter-spacing: .18em; text-transform: uppercase; white-space: nowrap; }
+.v2.cscv .v2-stamp {
+  position: absolute; border: 1.5px solid #ff4d00; color: #ff4d00;
+  font-family: "JetBrains Mono", "SF Mono", Menlo, monospace; font-weight: 700;
+  letter-spacing: .16em; text-transform: uppercase; padding: .5em .8em;
+  transform: rotate(-7deg); white-space: nowrap;
+}
+.v2.cscv .v2-reg { position: absolute; width: 14px; height: 14px; color: #ff4d00; pointer-events: none; }
+.v2.cscv .v2-reg::before, .v2.cscv .v2-reg::after { content: ""; position: absolute; background: currentColor; }
+.v2.cscv .v2-reg::before { left: 0; right: 0; top: 6px; height: 1px; }
+.v2.cscv .v2-reg::after { top: 0; bottom: 0; left: 6px; width: 1px; }
+
+/* TV-only decoration for the YouTube canvas */
+.v2.cscv .v2-tick {
+  position: absolute; height: 8px;
+  border-bottom: 1px solid rgba(241,237,227,.30);
+  background-image: repeating-linear-gradient(90deg, rgba(241,237,227,.30) 0 1px, transparent 1px 14px);
+  background-size: 100% 5px; background-repeat: no-repeat; background-position: bottom left;
+}
+.v2.cscv .v2-ghost {
+  position: absolute; margin: 0; pointer-events: none;
+  font-family: "Archivo", "Helvetica Neue", Arial, sans-serif; font-weight: 900;
+  letter-spacing: -.05em; line-height: .8; color: transparent;
+  -webkit-text-stroke: 3px rgba(241,237,227,.06); white-space: nowrap;
+}
+.v2.cscv .v2-ghost--mono {
+  font-family: "JetBrains Mono", "SF Mono", Menlo, monospace; font-weight: 500;
+  letter-spacing: .16em; -webkit-text-stroke: 2px rgba(241,237,227,.05);
+}
+
+
+/* ---------------- background ornament (2026-12-01) ---------------------- */
+.v2-art {
+  position: absolute; pointer-events: none; font-weight: 800; line-height: .8;
+  letter-spacing: -.04em; color: transparent; white-space: nowrap;
+}
+.v2.jfc .v2-art { font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif; font-weight: 700;
+  -webkit-text-stroke: 2px rgba(10,41,91,.10); }
+.v2.cscv .v2-art { font-family: "Archivo", "Helvetica Neue", Arial, sans-serif; font-weight: 900;
+  -webkit-text-stroke: 2px rgba(241,237,227,.10); }
+
+.v2-vlabel {
+  position: absolute; font-family: "JetBrains Mono", "SF Mono", Menlo, monospace;
+  font-size: 10px; letter-spacing: .30em; text-transform: uppercase;
+  transform: rotate(90deg); transform-origin: right top; pointer-events: none;
+}
+.v2.jfc .v2-vlabel { color: rgba(10,41,91,.34); }
+.v2.cscv .v2-vlabel { color: rgba(241,237,227,.36); }
+
+.v2-hatch { position: absolute; pointer-events: none; }
+.v2.jfc .v2-hatch { background-image: repeating-linear-gradient(45deg, rgba(44,99,224,.18) 0 2px, transparent 2px 12px); }
+.v2.cscv .v2-hatch { background-image: repeating-linear-gradient(45deg, rgba(255,77,0,.28) 0 2px, transparent 2px 12px); }
