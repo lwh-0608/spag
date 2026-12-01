@@ -69,6 +69,8 @@ def mockup_html(brand: str, fmt: str) -> str:
     idn = IDENTITY[brand]
     state_label, platform = SUBTITLE[fmt]
     avatar_cls = "" if idn["avatar_round"] else " avatar--square"
+    avatar_style = (' style="width:190px;height:190px;margin-top:-110px"'
+                    if fmt == "linkedin-personal" else "")
     src_before = f"<div class='banner banner--empty' style='height:{banner_h}px'><span>未设置横幅 · No banner set</span></div>"
     src_after = (
         f"<div class='banner' style='height:{banner_h}px'>"
@@ -82,7 +84,7 @@ def mockup_html(brand: str, fmt: str) -> str:
         <div class="card">
           {banner}
           <div class="identity">
-            <div class="avatar{avatar_cls}"><img src="../../../{idn['logo']}" alt="logo"></div>
+            <div class="avatar{avatar_cls}"{avatar_style}><img src="../../../{idn['logo']}" alt="logo"></div>
             <h1>{idn['name']}</h1>
             <p class="sub">{idn['sub_cn']}</p>
             <p class="sub">{idn['sub_en']}</p>

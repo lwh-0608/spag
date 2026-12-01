@@ -20,7 +20,7 @@ Formats (exact export sizes; the PNG size is the upload size):
 
 | slug | format | canvas px | safe area (x,y,w,h) | blocked by platform UI (x,y,w,h) |
 |---|---|---|---|---|
-| `linkedin-personal` | 领英 · 个人主页背景 / LinkedIn personal profile background | **1584×396** | 24, 24, 1536, 348 | 40, 324, 152, 72 (avatar) |
+| `linkedin-personal` | 领英 · 个人主页背景 / LinkedIn personal profile background | **1584×396** | 24, 24, 1536, 348 | 30, 200, 370, 196 (avatar) |
 | `linkedin-company` | 领英 · 公司主页封面 / LinkedIn company page cover | **1512×256** | 24, 24, 1464, 208 | 30, 206, 120, 50 (page logo) |
 | `x-header` | X（Twitter）· 页头横幅 / X header | **1500×500** | 24, 40, 1452, 420 | 0, 360, 220, 140 (avatar) |
 | `facebook-cover` | Facebook · 主页封面 / Facebook page cover | **820×360** | 90, 24, 640, 312 | 0, 270, 100, 90 (avatar) |

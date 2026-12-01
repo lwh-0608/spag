@@ -22,15 +22,15 @@ PLATFORMS = {
         "slug": "linkedin-personal",
         "canvas": (1584, 396),
         "safe": (24, 24, 1536, 348),           # x, y, w, h (hard crop floor)
-        "blocked": [(40, 324, 152, 72)],       # profile photo overlaps bottom-left
+        "blocked": [(30, 200, 370, 196)],     # profile photo overlaps the whole lower-left ~20%×50%
         "critical": True,
         "platform": "LinkedIn",
         "sources": [
             "https://sproutsocial.com/insights/social-media-image-sizes-guide/",
             "https://buffer.com/resources/social-media-image-sizes/",
         ],
-        "notes_cn": "个人头像覆盖左下角；右侧与顶部保留 32px 以上留白。",
-        "notes_en": "Profile photo overlaps the bottom-left; keep 32px+ clear at top and right.",
+        "notes_cn": "真实 LinkedIn 头像覆盖左下约 370×196px（约 20% 宽 × 50% 高）；重要信息不要放在该区域。",
+        "notes_en": "On LinkedIn the profile photo covers the lower-left ~370×196 px (~20% width × 50% height); keep key information out of it.",
     },
     "linkedin-company": {
         "name_cn": "领英 · 公司主页封面",

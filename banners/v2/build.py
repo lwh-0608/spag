@@ -58,6 +58,8 @@ def _mockup_html(brand: str, fmt: str) -> str:
     before = f"../../../../banners/{brand}/png/{fmt}.png"
     after = f"../../../../banners/v2/png/{brand}-{fmt}.png"
     logo = "../../../../banners/kit/assets/logo-color.png"
+    avatar_style = (' style="width:190px;height:190px;margin-top:-110px"'
+                    if fmt == "linkedin-personal" else "")
 
     def col(state: str, src: str, label: str) -> str:
         return f"""
@@ -66,7 +68,7 @@ def _mockup_html(brand: str, fmt: str) -> str:
         <div class="card">
           <div class="banner" style="height:{banner_h}px"><img src="{src}" alt="{brand} {fmt}"></div>
           <div class="identity">
-            <div class="avatar"><img src="{logo}" alt="logo"></div>
+            <div class="avatar"{avatar_style}><img src="{logo}" alt="logo"></div>
             <h1>{idn['name']}</h1>
             <p class="sub">{idn['sub_cn']}</p>
             <p class="sub">{idn['sub_en']}</p>

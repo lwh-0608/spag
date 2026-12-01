@@ -39,7 +39,7 @@
 
 | slug | 平台 | 画布 Canvas | 安全区 safe (x,y,w,h) | 平台 UI 遮挡 blocked | 依据 |
 |---|---|---|---|---|---|
-| `linkedin-personal` | 领英 · 个人主页背景 | 1584×396 | 24,24,1536,348 | 头像 40,324,152,72 | Sprout Social / Buffer 2026 |
+| `linkedin-personal` | 领英 · 个人主页背景 | 1584×396 | 24,24,1536,348 | 头像 30,200,370,196（约 20% 宽 × 50% 高） | Sprout Social / Buffer 2026；真实界面实测 |
 | `linkedin-company` | 领英 · 公司主页封面 | 1512×256 | 24,24,1464,208 | 公司 logo 30,206,120,50 | LinkedIn Help（Page cover 1512×256） |
 | `x-header` | X（Twitter）· 页头 | 1500×500 | 24,40,1452,420 | 头像 0,360,220,140 | Snappa 2026 |
 | `facebook-cover` | Facebook · 主页封面 | 820×360 | 90,24,640,312 | 头像 0,270,100,90 | Snappa / SocialBee（桌面 820×312，手机 640×360） |
