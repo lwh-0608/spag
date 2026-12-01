@@ -30,6 +30,7 @@ $PY guide/build_guide.py            # 生成品牌指南 PDF
 banners/kit/    共享系统：tokens、批准文案、平台尺寸/安全区、官方 logo、字体、渲染与 QA 工具
 banners/jfc/    JFC 机构蓝：src/*.html 源文件、png/ 成品、NOTES.md
 banners/cscv/   CSCV 现场档案：src/*.html 源文件、png/ 成品、NOTES.md
+banners/v2/     备选方向 v2 · English Bold：全英文 / 大字号 / logo 右上（提案，待选择）
 preview/        contact-sheet.png、mockups/ before-after 平台示意图、safe-zones/ 安全区图
 guide/          品牌指南（PDF + HTML/CSS 源）
 qa/             build.py 输出的校验报告
@@ -43,5 +44,12 @@ DELIVERY.md     交付说明、验证记录与已知边界
 - 中英双语成对出现（中文在前，英文紧随），英文使用美式拼写。
 - 官方 logo 不重绘、不拉伸、不改色：navy 上用白色版，浅色上用彩色版。
 - 字体：Archivo / Inter / JetBrains Mono（SIL OFL 1.1，已内嵌 woff2）；PingFang SC 与 Avenir Next 为 macOS 系统字体，不随模板分发。
+
+## 备选方向 v2 / Alternative direction (2026-12-01)
+
+按评审「全部使用英文、字体要大且清晰、公司标志放在右侧或右上角」做了一套备选方案，见
+`banners/v2/`：JFC 用冰蓝编辑风（浅底）、CSCV 用墨黑粗体（深底），5 个平台尺寸 × 2 品牌共
+10 张，全英文、大字号、logo 右上。当前为提案待选择；v1.2 双语完整包保持不动。预览见
+`banners/v2/preview/contact-sheet-v2.png` 与 `banners/v2/preview/mockups/`。
 
 更多细节见 `DELIVERY.md` 与 `guide/`。

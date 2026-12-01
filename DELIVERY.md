@@ -78,7 +78,19 @@ $PY guide/build_guide.py            # 指南 PDF
 - 官方 logo 由 JFC 提供，仅用于 JFC/CSCV 官方物料；不重绘、不拉伸、不改色。
 - 本套不使用摄影图，避免版权与裁切问题；如后续需要照片版，应按 CSCV 现场档案规范使用示意图并标注 illustrative。
 
-## 7. 来源与口径 / Sources
+## 7. 备选方向 v2 · English Bold（2026-12-01，提案）/ Alternative direction
+
+评审意见（2026-12-01）：尝试其他设计方案，全部使用英文，字体要大且清晰，公司标志放在右侧或右上角。
+
+据此新增一套备选方向（不替换现有 v1.2，供选择）：
+
+- 位置：`banners/v2/`（`css/v2.css`、10 个 `src/<brand>-<format>.html`、10 张 `png/` + `@2x`、`build.py`、`preview/`、`qa/`）
+- 版式：JFC「冰蓝编辑风」浅色底 + navy 大字；CSCV「墨黑粗体」ink 底 + 纸色大字；两套都是全英文、标题字号约为 v1 的 2 倍、官方 logo 在右上角，元素更少、留白更大。
+- 尺寸与安全区沿用 v1.2 的 5 个平台规格；自动 QA：10/10 通过（含「全英文、零中文字符」检查）。
+- 预览：`banners/v2/preview/contact-sheet-v2.png`、`banners/v2/preview/mockups/*.png`（v1.2 → v2 平台示意图）、`banners/v2/preview/safe-zones/`。
+- 状态：**提案，待业务选择**。若采用 v2，则以其替换 v1.2 横幅并同步更新本指南；若不采用，v1.2 双语版本仍为当前交付。
+
+## 8. 来源与口径 / Sources
 
 - JFC 官方 logo（彩色 / 白色透明底）与公司简介、服务组合的 brand 层。
 - CSCV Service Definition v2（2026 年 11 月）与 **2026-11-26 最新批准的 CSCV 宣传卡文案**（Gordon 修订版 DOCX，2026-11-25；正式版宣传卡以 USD 价格发布）：专为无法亲临现场的买家设计、每一项发现均有可审计的证据支撑、只向买家收费、五条铁律、15 年供应链团队 / 美国创始人等。横幅不展示价格；价格口径见宣传卡。
