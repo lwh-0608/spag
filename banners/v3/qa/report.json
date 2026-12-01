@@ -1,0 +1,428 @@
+{
+  "a-jfc": {
+    "status": "pass",
+    "checks": [
+      {
+        "name": "png_size",
+        "ok": true,
+        "detail": "(1584, 396) vs (1584, 396)",
+        "level": "pass"
+      },
+      {
+        "name": "png_2x_size",
+        "ok": true,
+        "detail": "(3168, 792) vs (3168, 792)",
+        "level": "pass"
+      },
+      {
+        "name": "artboard",
+        "ok": true,
+        "detail": "artboards=1",
+        "level": "pass"
+      },
+      {
+        "name": "no_overflow",
+        "ok": true,
+        "detail": "scroll=1584x396",
+        "level": "pass"
+      },
+      {
+        "name": "critical_present",
+        "ok": true,
+        "detail": "5 critical elements",
+        "level": "pass"
+      },
+      {
+        "name": "inside_safe",
+        "ok": true,
+        "detail": "",
+        "level": "pass"
+      },
+      {
+        "name": "outside_blocked",
+        "ok": true,
+        "detail": "",
+        "level": "pass"
+      },
+      {
+        "name": "no_text_collision",
+        "ok": true,
+        "detail": "",
+        "level": "pass"
+      },
+      {
+        "name": "min_font",
+        "ok": true,
+        "detail": "",
+        "level": "pass"
+      },
+      {
+        "name": "fonts_loaded",
+        "ok": true,
+        "detail": "missing=[]",
+        "level": "pass"
+      },
+      {
+        "name": "english_only",
+        "ok": true,
+        "detail": "cjk=0",
+        "level": "pass"
+      }
+    ]
+  },
+  "a-cscv": {
+    "status": "pass",
+    "checks": [
+      {
+        "name": "png_size",
+        "ok": true,
+        "detail": "(1584, 396) vs (1584, 396)",
+        "level": "pass"
+      },
+      {
+        "name": "png_2x_size",
+        "ok": true,
+        "detail": "(3168, 792) vs (3168, 792)",
+        "level": "pass"
+      },
+      {
+        "name": "artboard",
+        "ok": true,
+        "detail": "artboards=1",
+        "level": "pass"
+      },
+      {
+        "name": "no_overflow",
+        "ok": true,
+        "detail": "scroll=1584x396",
+        "level": "pass"
+      },
+      {
+        "name": "critical_present",
+        "ok": true,
+        "detail": "6 critical elements",
+        "level": "pass"
+      },
+      {
+        "name": "inside_safe",
+        "ok": true,
+        "detail": "",
+        "level": "pass"
+      },
+      {
+        "name": "outside_blocked",
+        "ok": true,
+        "detail": "",
+        "level": "pass"
+      },
+      {
+        "name": "no_text_collision",
+        "ok": true,
+        "detail": "",
+        "level": "pass"
+      },
+      {
+        "name": "min_font",
+        "ok": true,
+        "detail": "",
+        "level": "pass"
+      },
+      {
+        "name": "fonts_loaded",
+        "ok": true,
+        "detail": "missing=[]",
+        "level": "pass"
+      },
+      {
+        "name": "english_only",
+        "ok": true,
+        "detail": "cjk=0",
+        "level": "pass"
+      }
+    ]
+  },
+  "b-jfc": {
+    "status": "pass",
+    "checks": [
+      {
+        "name": "png_size",
+        "ok": true,
+        "detail": "(1584, 396) vs (1584, 396)",
+        "level": "pass"
+      },
+      {
+        "name": "png_2x_size",
+        "ok": true,
+        "detail": "(3168, 792) vs (3168, 792)",
+        "level": "pass"
+      },
+      {
+        "name": "artboard",
+        "ok": true,
+        "detail": "artboards=1",
+        "level": "pass"
+      },
+      {
+        "name": "no_overflow",
+        "ok": true,
+        "detail": "scroll=1584x396",
+        "level": "pass"
+      },
+      {
+        "name": "critical_present",
+        "ok": true,
+        "detail": "5 critical elements",
+        "level": "pass"
+      },
+      {
+        "name": "inside_safe",
+        "ok": true,
+        "detail": "",
+        "level": "pass"
+      },
+      {
+        "name": "outside_blocked",
+        "ok": true,
+        "detail": "",
+        "level": "pass"
+      },
+      {
+        "name": "no_text_collision",
+        "ok": true,
+        "detail": "",
+        "level": "pass"
+      },
+      {
+        "name": "min_font",
+        "ok": true,
+        "detail": "",
+        "level": "pass"
+      },
+      {
+        "name": "fonts_loaded",
+        "ok": true,
+        "detail": "missing=[]",
+        "level": "pass"
+      },
+      {
+        "name": "english_only",
+        "ok": true,
+        "detail": "cjk=0",
+        "level": "pass"
+      }
+    ]
+  },
+  "b-cscv": {
+    "status": "pass",
+    "checks": [
+      {
+        "name": "png_size",
+        "ok": true,
+        "detail": "(1584, 396) vs (1584, 396)",
+        "level": "pass"
+      },
+      {
+        "name": "png_2x_size",
+        "ok": true,
+        "detail": "(3168, 792) vs (3168, 792)",
+        "level": "pass"
+      },
+      {
+        "name": "artboard",
+        "ok": true,
+        "detail": "artboards=1",
+        "level": "pass"
+      },
+      {
+        "name": "no_overflow",
+        "ok": true,
+        "detail": "scroll=1584x396",
+        "level": "pass"
+      },
+      {
+        "name": "critical_present",
+        "ok": true,
+        "detail": "6 critical elements",
+        "level": "pass"
+      },
+      {
+        "name": "inside_safe",
+        "ok": true,
+        "detail": "",
+        "level": "pass"
+      },
+      {
+        "name": "outside_blocked",
+        "ok": true,
+        "detail": "",
+        "level": "pass"
+      },
+      {
+        "name": "no_text_collision",
+        "ok": true,
+        "detail": "",
+        "level": "pass"
+      },
+      {
+        "name": "min_font",
+        "ok": true,
+        "detail": "",
+        "level": "pass"
+      },
+      {
+        "name": "fonts_loaded",
+        "ok": true,
+        "detail": "missing=[]",
+        "level": "pass"
+      },
+      {
+        "name": "english_only",
+        "ok": true,
+        "detail": "cjk=0",
+        "level": "pass"
+      }
+    ]
+  },
+  "c-jfc": {
+    "status": "pass",
+    "checks": [
+      {
+        "name": "png_size",
+        "ok": true,
+        "detail": "(1584, 396) vs (1584, 396)",
+        "level": "pass"
+      },
+      {
+        "name": "png_2x_size",
+        "ok": true,
+        "detail": "(3168, 792) vs (3168, 792)",
+        "level": "pass"
+      },
+      {
+        "name": "artboard",
+        "ok": true,
+        "detail": "artboards=1",
+        "level": "pass"
+      },
+      {
+        "name": "no_overflow",
+        "ok": true,
+        "detail": "scroll=1584x396",
+        "level": "pass"
+      },
+      {
+        "name": "critical_present",
+        "ok": true,
+        "detail": "5 critical elements",
+        "level": "pass"
+      },
+      {
+        "name": "inside_safe",
+        "ok": true,
+        "detail": "",
+        "level": "pass"
+      },
+      {
+        "name": "outside_blocked",
+        "ok": true,
+        "detail": "",
+        "level": "pass"
+      },
+      {
+        "name": "no_text_collision",
+        "ok": true,
+        "detail": "",
+        "level": "pass"
+      },
+      {
+        "name": "min_font",
+        "ok": true,
+        "detail": "",
+        "level": "pass"
+      },
+      {
+        "name": "fonts_loaded",
+        "ok": true,
+        "detail": "missing=[]",
+        "level": "pass"
+      },
+      {
+        "name": "english_only",
+        "ok": true,
+        "detail": "cjk=0",
+        "level": "pass"
+      }
+    ]
+  },
+  "c-cscv": {
+    "status": "pass",
+    "checks": [
+      {
+        "name": "png_size",
+        "ok": true,
+        "detail": "(1584, 396) vs (1584, 396)",
+        "level": "pass"
+      },
+      {
+        "name": "png_2x_size",
+        "ok": true,
+        "detail": "(3168, 792) vs (3168, 792)",
+        "level": "pass"
+      },
+      {
+        "name": "artboard",
+        "ok": true,
+        "detail": "artboards=1",
+        "level": "pass"
+      },
+      {
+        "name": "no_overflow",
+        "ok": true,
+        "detail": "scroll=1584x396",
+        "level": "pass"
+      },
+      {
+        "name": "critical_present",
+        "ok": true,
+        "detail": "6 critical elements",
+        "level": "pass"
+      },
+      {
+        "name": "inside_safe",
+        "ok": true,
+        "detail": "",
+        "level": "pass"
+      },
+      {
+        "name": "outside_blocked",
+        "ok": true,
+        "detail": "",
+        "level": "pass"
+      },
+      {
+        "name": "no_text_collision",
+        "ok": true,
+        "detail": "",
+        "level": "pass"
+      },
+      {
+        "name": "min_font",
+        "ok": true,
+        "detail": "",
+        "level": "pass"
+      },
+      {
+        "name": "fonts_loaded",
+        "ok": true,
+        "detail": "missing=[]",
+        "level": "pass"
+      },
+      {
+        "name": "english_only",
+        "ok": true,
+        "detail": "cjk=0",
+        "level": "pass"
+      }
+    ]
+  }
+}

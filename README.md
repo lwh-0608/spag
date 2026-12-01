@@ -31,6 +31,7 @@ banners/kit/    共享系统：tokens、批准文案、平台尺寸/安全区、
 banners/jfc/    JFC 机构蓝：src/*.html 源文件、png/ 成品、NOTES.md
 banners/cscv/   CSCV 现场档案：src/*.html 源文件、png/ 成品、NOTES.md
 banners/v2/     备选方向 v2 · English Bold：全英文 / 大字号 / logo 右上（提案，待选择）
+banners/v3/     v3 大胆方向 A/B/C 概念（斜切 / 海报叠排 / 圆形场，选向用）
 preview/        contact-sheet.png、mockups/ before-after 平台示意图、safe-zones/ 安全区图
 guide/          品牌指南（PDF + HTML/CSS 源）
 qa/             build.py 输出的校验报告
