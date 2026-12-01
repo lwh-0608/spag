@@ -38,7 +38,7 @@ _spec.loader.exec_module(kitbuild)
 check_banner = kitbuild.check_banner
 
 BRANDS = ["jfc", "cscv"]
-BRAND_LABEL = {"jfc": "JFC · ICE EDITORIAL", "cscv": "CSCV · INK BOLD"}
+BRAND_LABEL = {"jfc": "JFC · ICE EDITORIAL", "cscv": "CSCV · NAVY BOLD"}
 
 
 def _cjk(text: str) -> int:

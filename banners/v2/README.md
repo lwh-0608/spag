@@ -17,12 +17,13 @@ the bilingual v1 layout:
 | Brand | Treatment | Ground | Type |
 |---|---|---|---|
 | **JFC** | ICE EDITORIAL | light ice gradient, fine navy grid, hairline frame, faint leaf watermark | Avenir Next Demi Bold, navy; blue rule |
-| **CSCV** | INK BOLD | ink field, paper grid, registration crosshairs, orange rule | Archivo 800, paper; JetBrains Mono labels |
+| **CSCV** | NAVY BOLD | brand navy field, paper grid, registration crosshairs, orange rule | Archivo 800, paper; JetBrains Mono labels |
 
 Shared rules:
 - English only — no Chinese anywhere on the banner.
+- Brand colours only — no pure black ground (the CSCV dark treatment uses brand navy).
 - Headline is the dominant element: ~2× the v1 type size, one clear message.
-- Company logo top-right (not left); official lockup, never recoloured.
+- Company logo top-right (not left), enlarged per the 2026-12-01 feedback; official lockup, never recoloured.
 - Fewer elements than v1: eyebrow, rule, headline, one support line, mono meta.
 - Same platform canvases and safe areas as v1.2 — all copy stays inside the safe area and
   outside the platform-UI blocks (avatar / page logo).

@@ -48,7 +48,7 @@ DELIVERY.md     交付说明、验证记录与已知边界
 ## 备选方向 v2 / Alternative direction (2026-12-01)
 
 按评审「全部使用英文、字体要大且清晰、公司标志放在右侧或右上角」做了一套备选方案，见
-`banners/v2/`：JFC 用冰蓝编辑风（浅底）、CSCV 用墨黑粗体（深底），5 个平台尺寸 × 2 品牌共
+`banners/v2/`：JFC 用冰蓝编辑风（浅底）、CSCV 用深海军蓝粗体（navy 底），5 个平台尺寸 × 2 品牌共
 10 张，全英文、大字号、logo 右上。当前为提案待选择；v1.2 双语完整包保持不动。预览见
 `banners/v2/preview/contact-sheet-v2.png` 与 `banners/v2/preview/mockups/`。
 

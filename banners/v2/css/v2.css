@@ -3,7 +3,7 @@
    company logo on the right or top-right.
    Two treatments of one system:
      .jfc  — ICE EDITORIAL (light ice field, navy type, colour logo)
-     .cscv — INK BOLD (ink field, paper type, white logo)
+     .cscv — NAVY BOLD (brand navy field, paper type, white logo)
    Layout positions live in each banner HTML; this file carries the shared
    colour / type / decoration vocabulary. */
 
@@ -42,9 +42,9 @@
 .v2.jfc .v2-rule { background: #2c63e0; }
 .v2.jfc .v2-line { background: rgba(10,41,91,.18); }
 
-/* ---------------- CSCV — INK BOLD -------------------------------------- */
+/* ---------------- CSCV — NAVY BOLD ------------------------------------- */
 .v2.cscv {
-  background: #0a0d10;
+  background: linear-gradient(120deg, #071c3e 0%, #0a295b 58%, #0c3068 100%);
   color: #f1ede3;
   font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
 }

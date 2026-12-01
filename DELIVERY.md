@@ -85,7 +85,7 @@ $PY guide/build_guide.py            # 指南 PDF
 据此新增一套备选方向（不替换现有 v1.2，供选择）：
 
 - 位置：`banners/v2/`（`css/v2.css`、10 个 `src/<brand>-<format>.html`、10 张 `png/` + `@2x`、`build.py`、`preview/`、`qa/`）
-- 版式：JFC「冰蓝编辑风」浅色底 + navy 大字；CSCV「墨黑粗体」ink 底 + 纸色大字；两套都是全英文、标题字号约为 v1 的 2 倍、官方 logo 在右上角，元素更少、留白更大。
+- 版式：JFC「冰蓝编辑风」浅色底 + navy 大字；CSCV「深海军蓝粗体（NAVY BOLD）」品牌 navy 底 + 纸色大字；两套都是全英文、标题字号约为 v1 的 2 倍、官方 logo 在右上角（已按 2026-12-01 反馈放大），元素更少、留白更大。
 - 尺寸与安全区沿用 v1.2 的 5 个平台规格；自动 QA：10/10 通过（含「全英文、零中文字符」检查）。
 - 预览：`banners/v2/preview/contact-sheet-v2.png`、`banners/v2/preview/mockups/*.png`（v1.2 → v2 平台示意图）、`banners/v2/preview/safe-zones/`。
 - 状态：**提案，待业务选择**。若采用 v2，则以其替换 v1.2 横幅并同步更新本指南；若不采用，v1.2 双语版本仍为当前交付。
