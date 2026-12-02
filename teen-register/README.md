@@ -86,6 +86,7 @@
 | `app.py` 补丁 | `df/app.py`：1 行 import + 5 条路由（`/teen-register`、`/api/teen-register`、`/list`、`/<id>` DELETE、`/export`） |
 
 重启：`lsof -ti:8888 | xargs kill`，launchd 约 3 秒内拉起；`/api/health` 200 即恢复。
+路由返回 `Cache-Control: no-store`：口径改过后（12–18 → 18–22），手机缓存会让扫码人看到旧文案，故禁缓存。
 回滚：删除 `teen_register.py` 与模板、还原 `app.py` 备份、重启。
 
 ## 风险与已知限制
