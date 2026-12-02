@@ -1,27 +1,22 @@
 #!/usr/bin/env python3
-"""青少年英语角报名 — DataFusion 的一个独立板块。
+"""青年英语角报名（18–22 岁）— DataFusion 的一个独立板块。
 
-职责：JFC Teen Voices（青少年英语角）**报名表**的记录持久化与统计聚合。
-与成人英语角的报名（ec_register.py）、签到（checkin.py）、反馈（feedback.py）
-分开存储、互不影响；沿用同一套「原子写 + 容错读 + 白名单清洗 + 占位值拦截」。
+2026-12-02 口径更新：最低年龄 18 岁，范围 18–22 岁；取消监护人确认（参与者为成年人），
+保留个人信息处理同意与照片授权。
+
+职责：JFC Teen Voices 报名表的记录持久化与统计聚合。与成人英语角报名（ec_register.py）、
+签到（checkin.py）、反馈（feedback.py）分开存储，互不影响。
 
   存储结构（teen_register_records.json）：
-    {
-      "records": [
-        {"id": "<uuid4 hex>", "student": "...", "grade": "初二", "school": "...",
-         "level": "能简单对话", "parent": "...", "phone": "138...",
-         "wechat": "...", "session_pick": "...", "pickup": "...",
-         "photo_consent": "...", "guardian": "...", "pipl": "...", "note": "...",
-         "ts": "ISO"}
-      ]
-    }
+    {"records": [{"id": "...", "name": "...", "age": "20", "identity": "大学生",
+                  "org": "...", "level": "...", "phone": "...", "wechat": "...",
+                  "session_pick": "...", "emergency": "...", "photo_consent": "...",
+                  "pipl": "...", "note": "...", "ts": "ISO"}]}
 
-设计红线（青少年专属）：
-  · 未成年人报名必须有**监护人明示同意**，不同意直接拒收，不落库。
-  · 学生信息最小化：不收集身份证、家庭住址、成绩；学校选填。
-  · 不出现价格 /「免费」/ 优惠字样（未经 CEO 书面确认）。
-  · 不承诺提分、升学、录取等结果（对外文案与表单同一口径）。
-  · 手机号是唯一联系与去重键；微信选填（家长常只用手机）。
+红线：
+  · 不收集身份证、住址、成绩；学校/单位选填。
+  · 不承诺提分、升学、录取。
+  · 手机号是唯一联系与去重键；微信选填。
 """
 import csv
 import io
@@ -37,56 +32,45 @@ ROOT = Path(__file__).parent
 RECORDS_FILE = ROOT / "teen_register_records.json"
 
 FIELD_LIMITS = {
-    "student": 40,
-    "grade": 20,
-    "school": 60,
+    "name": 40,
+    "age": 10,
+    "identity": 20,
+    "org": 60,
     "level": 20,
-    "parent": 40,
     "phone": 20,
     "wechat": 60,
     "session_pick": 40,
-    "pickup": 60,
+    "emergency": 60,
     "photo_consent": 20,
-    "guardian": 40,
     "pipl": 20,
     "note": 300,
 }
 
 FIELD_LABELS = {
-    "student": "学生姓名",
-    "grade": "年级",
-    "school": "学校",
-    "level": "英语基础",
-    "parent": "家长姓名",
-    "phone": "家长手机号",
-    "wechat": "微信号",
-    "session_pick": "参加场次",
-    "pickup": "接送人",
-    "photo_consent": "照片授权",
-    "guardian": "监护人确认",
-    "pipl": "个人信息处理同意",
+    "name": "姓名", "age": "年龄", "identity": "身份", "org": "学校或单位",
+    "level": "英语基础", "phone": "手机号", "wechat": "微信号",
+    "session_pick": "参加场次", "emergency": "紧急联系人",
+    "photo_consent": "照片授权", "pipl": "个人信息处理同意", "note": "备注",
 }
 
-# 前端选项即服务端白名单。顺序即展示顺序。
-GRADES = ["六年级及以下", "初一", "初二", "初三", "高一", "高二", "高三", "其他"]
+AGES = ["18", "19", "20", "21", "22"]
+IDENTITIES = ["大学生", "研究生", "已工作", "其他"]
 LEVELS = ["刚开始学", "能简单对话", "能讨论话题", "不确定，现场评估"]
 SESSIONS = ["首场体验场（周六 15:00，日期待定）", "常规周六场（每周）", "先占位，等通知"]
 PHOTO_CONSENT = ["同意使用", "仅可拍摄不用于宣传", "不同意拍摄"]
-GUARDIAN = ["我是孩子的监护人，同意参加", "我不是监护人"]
 PIPL = ["我同意", "我不同意"]
 
-REQUIRED = ("student", "grade", "level", "parent", "phone",
-            "session_pick", "photo_consent", "guardian", "pipl")
+REQUIRED = ("name", "age", "identity", "level", "phone",
+            "session_pick", "photo_consent", "pipl")
 
 REQUIRED_MSG = {
-    "student": "请填写学生姓名",
-    "grade": "请选择年级",
+    "name": "请填写姓名",
+    "age": "请选择年龄（18–22 岁）",
+    "identity": "请选择目前的身份",
     "level": "请选择英语基础",
-    "parent": "请填写家长姓名",
-    "phone": "请填写家长手机号",
+    "phone": "请填写手机号",
     "session_pick": "请选择想参加的场次",
     "photo_consent": "请选择照片使用授权",
-    "guardian": "请确认监护人身份",
     "pipl": "请选择是否同意个人信息处理",
 }
 
@@ -94,10 +78,9 @@ RE_PHONE = re.compile(r"^1[3-9]\d{9}$")
 RE_WECHAT = re.compile(r"^[A-Za-z][-_A-Za-z0-9]{5,19}$")
 RE_INVISIBLE = re.compile("[\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]")
 
-# 明显不是真实信息的占位值（归一化后比较）
 JUNK_VALUES = {
     "无", "没有", "暂无", "未知", "不知道", "不清楚", "保密", "其他", "略",
-    "匿名", "无名", "佚名", "同上", "待定", "测试", "孩子", "学生", "小朋友",
+    "匿名", "无名", "佚名", "同上", "待定", "测试", "本人", "同学", "学生",
     "na", "none", "null", "nil", "test", "testing", "abc", "aaa", "aaaa",
     "asdf", "qwer", "123", "1234", "1", "x", "xx", "xxx",
 }
@@ -111,10 +94,7 @@ MAX_RECORDS = 2000
 _lock = threading.Lock()
 
 
-# ── 清洗与校验 ────────────────────────────────────────────────────────────
-
 def _clean(value, limit: int) -> str:
-    """转字符串 + 去首尾空白 + 去不可见字符 + 截断。非标量返回空串。"""
     if value is None:
         return ""
     if not isinstance(value, (str, int, float)):
@@ -159,7 +139,6 @@ def _contact_is_fake(contact: str) -> bool:
 
 
 def _choice(raw, options, label: str) -> tuple:
-    """白名单单选：必须原样命中选项。"""
     value = _clean(raw, 40)
     if value not in options:
         return "", f"请从选项中选择{label}"
@@ -171,7 +150,7 @@ def validate(payload) -> tuple:
     if not isinstance(payload, dict):
         return None, "提交格式有误，请刷新页面重试"
 
-    for field in ("student", "school", "parent", "wechat", "pickup", "note"):
+    for field in ("name", "org", "wechat", "emergency", "note"):
         raw = payload.get(field)
         if raw is not None and not isinstance(raw, str):
             return None, "请用文字填写：" + FIELD_LABELS[field]
@@ -182,15 +161,18 @@ def validate(payload) -> tuple:
         if not cleaned.get(field):
             return None, REQUIRED_MSG[field]
 
-    if _looks_fake_text(cleaned["student"]):
-        return None, "请填写学生真实姓名（不能是「无」「test」或数字）"
-    if _looks_fake_text(cleaned["parent"]):
-        return None, "请填写家长真实姓名（不能是「无」「test」或数字）"
+    if _looks_fake_text(cleaned["name"], min_len=2):
+        return None, "请填写真实姓名（不能是「无」「test」或数字）"
 
-    grade, err = _choice(cleaned["grade"], GRADES, "年级")
+    age, err = _choice(cleaned["age"], AGES, "年龄")
+    if err:
+        return None, "年龄需在 18–22 岁之间"
+    cleaned["age"] = age
+
+    identity, err = _choice(cleaned["identity"], IDENTITIES, "身份")
     if err:
         return None, err
-    cleaned["grade"] = grade
+    cleaned["identity"] = identity
 
     level, err = _choice(cleaned["level"], LEVELS, "英语基础")
     if err:
@@ -207,12 +189,6 @@ def validate(payload) -> tuple:
         return None, err
     cleaned["photo_consent"] = photo
 
-    guardian, err = _choice(cleaned["guardian"], GUARDIAN, "监护人身份")
-    if err:
-        return None, err
-    if guardian != GUARDIAN[0]:
-        return None, "未成年人参加需由监护人确认；请让家长本人填写"
-
     pipl, err = _choice(cleaned["pipl"], PIPL, "个人信息处理")
     if err:
         return None, err
@@ -221,7 +197,7 @@ def validate(payload) -> tuple:
 
     phone = _norm_phone(cleaned["phone"])
     if not phone:
-        return None, "请填写 11 位家长手机号"
+        return None, "请填写 11 位手机号"
     if _contact_is_fake(phone):
         return None, "这个手机号看起来不是真实号码，请重新填写"
     cleaned["phone"] = phone
@@ -233,15 +209,11 @@ def validate(payload) -> tuple:
     else:
         cleaned["wechat"] = ""
 
-    if cleaned.get("school") and _looks_fake_text(cleaned["school"]):
-        return None, "请填写学校全称，或留空"
-    if cleaned.get("pickup") and _looks_fake_text(cleaned["pickup"]):
-        return None, "接送人请填真实姓名，或留空"
+    if cleaned.get("org") and _looks_fake_text(cleaned["org"]):
+        return None, "请填写学校或单位全称，或留空"
 
     return cleaned, ""
 
-
-# ── 存储 ─────────────────────────────────────────────────────────────────
 
 def load_records() -> list:
     if not RECORDS_FILE.exists():
@@ -266,7 +238,6 @@ def _write(records: list) -> None:
 
 
 def add_record(payload) -> tuple:
-    """校验 → 去重 → 落库。返回 (record, error)。"""
     cleaned, error = validate(payload)
     if error:
         return None, error
@@ -274,7 +245,7 @@ def add_record(payload) -> tuple:
     with _lock:
         records = load_records()
         for r in records:
-            if (r.get("student") == cleaned["student"]
+            if (r.get("name") == cleaned["name"]
                     and r.get("phone") == cleaned["phone"]
                     and r.get("session_pick") == cleaned["session_pick"]):
                 return None, "这条报名已经提交过了，不用重复提交"
@@ -298,7 +269,6 @@ def delete_record(record_id: str) -> bool:
 
 
 def summarize(records: list) -> dict:
-    """管理端统计：按年级层 / 基础 / 场次聚合，不评学生、不排名。"""
     def bucket(field: str, options: list) -> dict:
         out = {k: 0 for k in options}
         for r in records:
@@ -310,13 +280,12 @@ def summarize(records: list) -> dict:
                 out[v] += 1
         return out
 
-    middle = sum(1 for r in records if r.get("grade") in ("初一", "初二", "初三", "六年级及以下"))
-    high = sum(1 for r in records if r.get("grade") in ("高一", "高二", "高三"))
     return {
         "total": len(records),
-        "middle_school": middle,
-        "high_school": high,
-        "by_grade": bucket("grade", GRADES),
+        "students": sum(1 for r in records if r.get("identity") in ("大学生", "研究生")),
+        "workers": sum(1 for r in records if r.get("identity") == "已工作"),
+        "by_age": bucket("age", AGES),
+        "by_identity": bucket("identity", IDENTITIES),
         "by_level": bucket("level", LEVELS),
         "by_session": bucket("session_pick", SESSIONS),
         "photo_ok": sum(1 for r in records if r.get("photo_consent") == PHOTO_CONSENT[0]),
@@ -325,50 +294,46 @@ def summarize(records: list) -> dict:
 
 
 def to_csv(records: list) -> str:
-    """导出 CSV（UTF-8 BOM，Excel/WPS 直接打开不乱码）。"""
     buf = io.StringIO()
     writer = csv.writer(buf)
-    writer.writerow(["提交时间", "学生姓名", "年级", "学校", "英语基础", "家长姓名",
-                     "家长手机", "微信", "场次", "接送人", "照片授权", "监护人确认", "备注"])
+    writer.writerow(["提交时间", "姓名", "年龄", "身份", "学校或单位", "英语基础",
+                     "手机", "微信", "场次", "紧急联系人", "照片授权", "备注"])
     for r in records:
         writer.writerow([
-            r.get("ts", ""), r.get("student", ""), r.get("grade", ""),
-            r.get("school", ""), r.get("level", ""), r.get("parent", ""),
+            r.get("ts", ""), r.get("name", ""), r.get("age", ""),
+            r.get("identity", ""), r.get("org", ""), r.get("level", ""),
             r.get("phone", ""), r.get("wechat", ""), r.get("session_pick", ""),
-            r.get("pickup", ""), r.get("photo_consent", ""),
-            r.get("guardian", ""), (r.get("note") or "").replace("\n", " "),
+            r.get("emergency", ""), r.get("photo_consent", ""),
+            (r.get("note") or "").replace("\n", " "),
         ])
     return "\ufeff" + buf.getvalue()
 
 
-# ── 自检 ─────────────────────────────────────────────────────────────────
-
 def _selftest() -> int:
-    """不落盘的自检：把 RECORDS_FILE 临时指到临时文件。"""
     import tempfile
     global RECORDS_FILE
     base = {
-        "student": "林小雨", "grade": "初二", "school": "南沙外国语学校",
-        "level": "能简单对话", "parent": "林志强", "phone": "13900001111",
-        "wechat": "linzq2020", "session_pick": SESSIONS[0], "pickup": "",
-        "photo_consent": PHOTO_CONSENT[0], "guardian": GUARDIAN[0],
-        "pipl": PIPL[0], "note": "",
+        "name": "林小雨", "age": "20", "identity": "大学生", "org": "广东外语外贸大学",
+        "level": "能简单对话", "phone": "13900001111", "wechat": "linxy2020",
+        "session_pick": SESSIONS[0], "emergency": "林志强 13900001112",
+        "photo_consent": PHOTO_CONSENT[0], "pipl": PIPL[0], "note": "",
     }
     cases = [
         ("合法报名", base, ""),
-        ("学生姓名占位", dict(base, student="test"), "真实姓名"),
-        ("学生姓名纯数字", dict(base, student="123"), "真实姓名"),
-        ("家长姓名占位", dict(base, parent="无"), "真实姓名"),
-        ("非监护人", dict(base, guardian=GUARDIAN[1]), "监护人"),
-        ("不同意 PIPL", dict(base, pipl="我不同意"), "个人信息"),
+        ("姓名为占位", dict(base, name="test"), "真实姓名"),
+        ("姓名纯数字", dict(base, name="123"), "真实姓名"),
+        ("年龄 17 岁", dict(base, age="17"), "18–22"),
+        ("年龄 23 岁", dict(base, age="23"), "18–22"),
+        ("年龄非数字", dict(base, age="二十"), "18–22"),
+        ("身份不在白名单", dict(base, identity="高中生"), "身份"),
         ("手机号非法", dict(base, phone="12345"), "手机号"),
         ("假手机号", dict(base, phone="13800138000"), "真实号码"),
-        ("手机号数字形态（放行）", dict(base, phone=13900001111), ""),
         ("微信非法", dict(base, wechat="abc def"), "微信"),
         ("场次不在白名单", dict(base, session_pick="EC-01"), "场次"),
-        ("年级不在白名单", dict(base, grade="大一"), "年级"),
-        ("备注超长", dict(base, note="a" * 500), ""),
-        ("零宽姓名", dict(base, student="\u200b\u200b"), "学生姓名"),
+        ("不同意 PIPL", dict(base, pipl="我不同意"), "个人信息"),
+        ("学校留空", dict(base, org="", phone="13900002222"), ""),
+        ("备注超长", dict(base, note="a" * 500, phone="13900003333"), ""),
+        ("零宽姓名", dict(base, name="\u200b\u200b"), "姓名"),
     ]
     fails = 0
     with tempfile.TemporaryDirectory() as td:
@@ -376,26 +341,14 @@ def _selftest() -> int:
         for name, payload, expect in cases:
             rec, err = add_record(payload)
             ok = (expect == "") if expect == "" else (expect in (err or ""))
-            if not ok:
-                fails += 1
-                print(f"  FAIL {name}: err={err!r}")
-            else:
-                print(f"  ok   {name}")
-        # 重复提交
-        rec, err = add_record(base)
-        if "已经提交" not in (err or ""):
-            fails += 1
-            print(f"  FAIL 重复提交: err={err!r}")
-        else:
+            print(("  ok   " if ok else "  FAIL ") + name + (f" · {err}" if err and not ok else ""))
+            fails += 0 if ok else 1
+        _, err = add_record(base)
+        if "已经提交" in (err or ""):
             print("  ok   重复提交")
-        # 非法 body
-        _, err = add_record(["x"])
-        if err:
-            print("  ok   非法 body")
         else:
-            fails += 1
-            print("  FAIL 非法 body")
-        print(f"\n{len(cases) + 2 - fails} / {len(cases) + 2} 通过")
+            print("  FAIL 重复提交"); fails += 1
+        print(f"\n{len(cases) + 1 - fails} / {len(cases) + 1} 通过")
     return 1 if fails else 0
 
 

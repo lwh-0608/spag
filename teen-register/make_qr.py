@@ -63,7 +63,7 @@ def build_deskcard(qr_img: Image.Image, url: str) -> Image.Image:
     d.rectangle([0, 0, W, 26], fill=GOLD)
     d.text((120, 150), "JAZZFRONT CONSULTING", font=font(40), fill=NAVY)
     d.text((120, 230), "JFC Teen Voices", font=font(72), fill=NAVY)
-    d.text((120, 330), "青少年英语角 · 活动报名", font=font(52), fill=GRAY)
+    d.text((120, 330), "青年英语角 · 活动报名（18–22 岁）", font=font(48), fill=GRAY)
     d.line([120, 430, W - 120, 430], fill=GOLD, width=4)
 
     qr_size = 1000
@@ -80,8 +80,8 @@ def build_deskcard(qr_img: Image.Image, url: str) -> Image.Image:
         d.text((160, y), s, font=font(46), fill=NAVY)
         y += 96
 
-    d.text((160, y + 40), "家长可全程旁听 · 现场至少 2 名成年工作人员", font=font(36), fill=GRAY)
-    d.text((160, y + 120), "不是提分班：每场孩子带走一段能说给别人听的表达", font=font(36), fill=GRAY)
+    d.text((160, y + 40), "可旁听 · 现场至少 2 名工作人员", font=font(36), fill=GRAY)
+    d.text((160, y + 120), "不是提分班：每场带走一段能说给别人听的表达", font=font(36), fill=GRAY)
 
     d.line([120, H - 260, W - 120, H - 260], fill="#E5E3DC", width=3)
     d.text((120, H - 210), url, font=font(30), fill=GRAY)
