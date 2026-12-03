@@ -64,6 +64,6 @@ llm:
 
 schedule:
   daily_plan_at: "09:30"          # 工作日到点按在手任务生成今日安排
-  sweep_minutes: 30               # 巡检间隔：逾期提醒、授权催办
+  sweep_minutes: 5                # 巡检间隔：逾期提醒、接单催办、授权催办（要小于 ack_timeout_minutes）
   weekly_summary_at: "fri 18:00"  # 周报
   workdays: [1, 2, 3, 4, 5]       # 1=周一

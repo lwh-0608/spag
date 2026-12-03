@@ -101,7 +101,8 @@ class LLMConfig:
 @dataclass
 class ScheduleConfig:
     daily_plan_at: str = "09:30"
-    sweep_minutes: int = 30
+    # 巡检间隔要明显小于接单窗口（默认 15 分钟），否则催办会迟一轮
+    sweep_minutes: int = 5
     weekly_summary_at: str = "fri 18:00"
     workdays: List[int] = field(default_factory=lambda: [1, 2, 3, 4, 5])
 
