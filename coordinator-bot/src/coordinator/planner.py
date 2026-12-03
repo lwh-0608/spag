@@ -53,6 +53,29 @@ class PlanContext:
         return float(self.workload.get(key, {}).get("hours", 0.0))
 
 
+GOAL_CUES = (
+    "整理", "跟进", "完成", "开发", "准备", "排期", "联系", "确认", "复盘", "上线",
+    "部署", "搭建", "评估", "报价", "回访", "收集", "更新", "设计", "对接", "计划",
+    "分工", "安排", "推进", "核对", "统计", "汇报", "测试", "发布", "采购", "招募",
+    "培训", "报名", "制作", "优化", "梳理", "盘点", "面试", "出方案", "写一份",
+)
+
+
+def looks_like_goal(text: str) -> bool:
+    """自由文本是不是一个「要机器人去安排的事」。
+
+    群里说话不像命令那么规整：@ 机器人说「我发了任务给他」「你好」不该被拆成任务。
+    规则很朴素——命中动作词，或者足够长像一段描述，才算目标。
+    """
+
+    t = text.strip()
+    if len(t) < 4:
+        return False
+    if any(cue in t for cue in GOAL_CUES):
+        return True
+    return len(t) >= 20
+
+
 class Planner:
     name = "base"
 
@@ -133,6 +156,96 @@ def _next_due(now: datetime, hours: float) -> str:
     return due.replace(hour=10, minute=0, second=0, microsecond=0).isoformat(timespec="seconds")
 
 
+# 单句目标命中领域时，按该领域常见步骤拆，而不是把原句原样当一条任务。
+# 关键词只用于「选模板」，模板本身是固定的，所以结果可预期、可审计。
+DOMAIN_TEMPLATES = [
+    (
+        ("开发", "项目", "上线", "功能", "需求", "版本", "产品", "系统", "搭建"),
+        [
+            ("确认范围与验收标准", "decision", 1.0, "和需求方对齐做到什么程度算完成，有没有不做的部分"),
+            ("排期与分工", "plan", 0.5, "拆阶段、定里程碑、写明谁在什么时候交什么"),
+            ("开发与自测", "execute", 4.0, "按里程碑实现，自测通过后再交"),
+            ("联调与验收", "review", 1.5, "按验收标准逐条过一遍，问题记成清单"),
+            ("上线与复盘", "external", 1.0, "上线检查、回滚预案、事后复盘一条改进项"),
+        ],
+    ),
+    (
+        ("回访", "客户回访", "私域", "签单", "续费", "拜访"),
+        [
+            ("整理回访名单", "execute", 1.0, "按最近联系时间排序，标出需要重点跟的"),
+            ("逐个回访并记录", "execute", 3.0, "每次回访记一条：诉求、下一步、时间点"),
+            ("汇总问题与机会", "report", 1.0, "把重复出现的诉求归类，标出可成单的机会"),
+            ("确定跟进动作", "decision", 0.5, "哪些需要报价、哪些需要见面，定下来再动"),
+        ],
+    ),
+    (
+        ("活动", "英语角", "沙龙", "报名", "场地", "讲座"),
+        [
+            ("确认活动目标与规模", "decision", 0.5, "这场要拉新还是维护老客，来多少人算成功"),
+            ("场地与物料", "execute", 2.0, "场地确认、物料清单、现场分工"),
+            ("报名与邀约", "execute", 1.5, "渠道、话术、名单登记方式"),
+            ("现场执行与签到", "execute", 2.0, "签到表、流程单、突发情况处理人"),
+            ("活动复盘", "report", 1.0, "到场率、转化、下次改什么"),
+        ],
+    ),
+    (
+        ("报表", "数据", "统计", "汇总", "看板"),
+        [
+            ("确认口径与数据源", "decision", 0.5, "指标定义、取数范围、更新频率"),
+            ("出第一版", "execute", 1.5, "先能看，再谈好看"),
+            ("复核与交付", "review", 1.0, "抽查 5 条明细对得上，再发出去"),
+        ],
+    ),
+    (
+        ("公众号", "物料", "海报", "推文", "内容", "宣传"),
+        [
+            ("定主题与受众", "decision", 0.5, "这条给谁看、希望他们做什么"),
+            ("出初稿", "execute", 2.0, "文案与视觉初稿，先内部过一轮"),
+            ("发布与回收反馈", "external", 0.5, "发布渠道、时间、数据回收方式"),
+        ],
+    ),
+]
+
+
+RE_SUBJECT_PREFIX = re.compile(
+    r"^(?:本周|这周|下周|今天|明天|本月|这月|这个月)?\s*(?:的计划是|计划是|计划|安排是|安排|要做|要|是)\s*[:：]?\s*"
+)
+
+
+def _clean_subject(text: str) -> str:
+    """把「本周计划是……」削成「……」当任务主语，别让任务标题带着口头语。"""
+
+    cleaned = RE_SUBJECT_PREFIX.sub("", text).strip(" ：:，,")
+    return cleaned or text
+
+
+def _match_template(text: str) -> Optional[list]:
+    for keywords, steps in DOMAIN_TEMPLATES:
+        if any(k in text for k in keywords):
+            return steps
+    return None
+
+
+def _pick_assignee(text: str, est: float, ctx: PlanContext, load: Dict[str, float]) -> Optional[str]:
+    """技能/能力命中优先，其次看谁手头最轻；机器人命中能力词就给它。"""
+
+    best_bot = max(
+        ((_score_bot(text, b), b) for b in ctx.bots), default=(0.0, None), key=lambda x: x[0]
+    )
+    best_member = max(
+        ((_score_member(text, m), m) for m in ctx.members),
+        default=(0.0, None),
+        key=lambda x: x[0],
+    )
+    if best_bot[1] is not None and best_bot[0] >= 2.0 and best_bot[0] >= best_member[0]:
+        return best_bot[1].key
+    if best_member[1] is not None:
+        if best_member[0] > 0:
+            return best_member[1].key
+        return min((m.key for m in ctx.members), key=lambda k: load.get(k, 0.0), default=None)
+    return next(iter(ctx.roster_keys()), None)
+
+
 class RulePlanner(Planner):
     """无 LLM 也能用：按技能命中 + 在手负载做分配。"""
 
@@ -143,37 +256,39 @@ class RulePlanner(Planner):
         draft = PlanDraft(goal=ctx.goal, planner=self.name)
         load: Dict[str, float] = {k: ctx.load_hours(k) for k in ctx.roster_keys()}
 
+        # 单句目标 + 命中领域模板 → 按模板展开成一条条可执行的活
+        if len(clauses) == 1:
+            steps = _match_template(clauses[0])
+            if steps:
+                subject = _clean_subject(clauses[0])[:24]
+                for title, kind, hours, detail in steps[: ctx.max_tasks]:
+                    target = _pick_assignee(f"{title} {subject}", hours, ctx, load)
+                    if not target:
+                        continue
+                    load[target] = load.get(target, 0.0) + hours
+                    draft.tasks.append(
+                        {
+                            "title": f"{title}：{subject}"[:MAX_TITLE],
+                            "detail": detail,
+                            "assignee": target,
+                            "kind": kind,
+                            "priority": _guess_priority(ctx.goal),
+                            "est_hours": hours,
+                            "due": _next_due(ctx.now, hours),
+                            "acceptance": "按这一步的说明交付，并在群里回报结果",
+                        }
+                    )
+                if draft.tasks:
+                    draft.notes = "按领域模板拆解，可增删"
+                    return draft
+
         for clause in clauses:
             text = clause[:120]
             kind = _guess_kind(text)
             priority = _guess_priority(text)
             est = 0.5 if len(text) <= 12 else 1.0 if len(text) <= 30 else 2.0
 
-            best_bot = max(
-                ((_score_bot(text, b), b) for b in ctx.bots), default=(0.0, None), key=lambda x: x[0]
-            )
-            best_member = max(
-                ((_score_member(text, m), m) for m in ctx.members),
-                default=(0.0, None),
-                key=lambda x: x[0],
-            )
-
-            target: Optional[str] = None
-            if best_bot[1] is not None and best_bot[0] >= 2.0 and best_bot[0] >= best_member[0]:
-                target = best_bot[1].key
-            elif best_member[1] is not None:
-                # 技能命中优先；都不命中时挑负载最轻的人
-                if best_member[0] > 0:
-                    target = best_member[1].key
-                else:
-                    target = min(
-                        (m.key for m in ctx.members),
-                        key=lambda k: load.get(k, 0.0),
-                        default=None,
-                    )
-            else:
-                target = next(iter(ctx.roster_keys()), None)
-
+            target = _pick_assignee(text, est, ctx, load)
             if not target:
                 draft.warnings.append(f"没有可分配对象，跳过：{text}")
                 continue

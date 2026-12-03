@@ -37,7 +37,7 @@ from .models import (
     iso,
     now_utc,
 )
-from .planner import PlanContext, Planner
+from .planner import PlanContext, Planner, looks_like_goal
 from .store import Store
 from .transport import CardActionReply, Transport
 
@@ -118,6 +118,26 @@ class Coordinator:
     def _is_self(self, msg: IncomingMessage) -> bool:
         return False if not self.cfg.app_id else msg.sender_open_id == self.cfg.app_id
 
+    def _duplicate_goal(self, msg: IncomingMessage, goal: str) -> bool:
+        """同一人 60 秒内发同一句话，只当一次。
+
+        飞书事件会重投（长连接 ack 慢了、客户端重试），而每次投递的 message_id
+        未必相同；只靠事件去重会出现「一条命令两张计划卡」。
+        """
+
+        import hashlib
+
+        key = "goal:" + hashlib.sha1(
+            f"{msg.sender_open_id}|{goal}".encode("utf-8")
+        ).hexdigest()[:16]
+        last = _parse_dt(self.store.get_meta(key))
+        now = self.clock()
+        if last and (now - last) < timedelta(seconds=60):
+            log.info("同一目标 60 秒内重复到达，跳过：%s", goal[:40])
+            return True
+        self.store.set_meta(key, iso(now) or "")
+        return False
+
     def _route(self, text: str, msg: IncomingMessage, in_group: bool, mentioned: bool) -> None:
         if text.startswith(("/完成", "/done")):
             self._finish(msg, text)
@@ -147,16 +167,23 @@ class Coordinator:
             if len(goal) < 2:
                 self.transport.send_text(msg.chat_id, "给我一句话目标，例如：`/计划 本周把 Q4 客户回访做完，顺带更新报价单`")
                 return
+            if self._duplicate_goal(msg, goal):
+                return
             self.run_cycle(goal, msg.chat_id, source=msg.message_id)
         elif text.startswith(("/帮助", "/help")):
             self.transport.send_text(msg.chat_id, HELP)
         elif in_group and not mentioned:
             # 群里没 @ 我的闲聊不掺和
             return
-        elif len(text) >= 4:
-            self.run_cycle(text, msg.chat_id, source=msg.message_id)
+        elif looks_like_goal(text):
+            if not self._duplicate_goal(msg, text):
+                self.run_cycle(text, msg.chat_id, source=msg.message_id)
         else:
-            self.transport.send_text(msg.chat_id, HELP)
+            self.transport.send_text(
+                msg.chat_id,
+                f"收到「{text[:20]}」。这句我按聊天处理，没拆任务。\n"
+                "要我安排就发：`/计划 <一句话目标>`（例：/计划 本周把年轻英语角开发排出来）",
+            )
 
     # ------------------------------------------------------------------
     # 计划

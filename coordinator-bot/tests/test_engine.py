@@ -67,6 +67,11 @@ class CycleTest(unittest.TestCase):
         self.h.coordinator.handle_message(msg("中午吃什么", mentions=[]))
         self.assertEqual(self.h.transport.sent, [])
 
+    def test_chat_with_mention_is_not_turned_into_task(self):
+        self.h.coordinator.handle_message(msg("我发了任务给他", event_id="evt-chat"))
+        self.assertEqual(self.h.store.list_tasks(), [])
+        self.assertIn("按聊天处理", self.h.transport.texts()[-1])
+
     def test_direct_message_without_mention_is_planned(self):
         self.h.coordinator.handle_message(msg("整理报表", chat_type="p2p", mentions=[]))
         self.assertTrue(self.h.store.list_tasks())
@@ -85,6 +90,15 @@ class CycleTest(unittest.TestCase):
     def test_plan_command_without_goal_asks_for_goal(self):
         self.h.coordinator.handle_message(msg("/计划"))
         self.assertIn("给我一句话目标", self.h.transport.texts()[-1])
+
+    def test_same_goal_twice_within_minute_runs_once(self):
+        self.h.coordinator.handle_message(msg("/计划 整理报表", event_id="evt-d1"))
+        before = len(self.h.store.list_tasks())
+        self.h.coordinator.handle_message(msg("/计划 整理报表", event_id="evt-d2"))
+        self.assertEqual(len(self.h.store.list_tasks()), before)
+        # 换个人、或者过一分钟，仍然可以再排
+        self.h.coordinator.handle_message(msg("/计划 整理报表", event_id="evt-d3", sender="ou_amy"))
+        self.assertGreater(len(self.h.store.list_tasks()), before)
 
     def test_paused_ignores_work(self):
         self.h.coordinator.handle_message(msg("/暂停"))

@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import logging
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Dict, List, Optional
 
 from .config import Config
@@ -127,6 +128,9 @@ class LarkRuntime:
         self.cfg = cfg
         self.coordinator = coordinator
         self.transport = transport
+        # 事件回调里同步跑计划/发消息会拖慢 ack，飞书会重投同一条消息；
+        # 放到线程池，回调立刻返回。
+        self._pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="coordinator-msg")
 
     def on_message(self, data: Any) -> None:
         from .engine import IncomingMessage
@@ -158,17 +162,22 @@ class LarkRuntime:
             return
 
         mentions = [m.id.open_id for m in (message.mentions or []) if m and m.id and m.id.open_id]
-        self.coordinator.handle_message(
-            IncomingMessage(
-                event_id=getattr(data, "event_id", "") or message.message_id,
-                message_id=message.message_id or "",
-                chat_id=message.chat_id or "",
-                chat_type=message.chat_type or "group",
-                sender_open_id=sender_open_id,
-                text=text,
-                mentions=mentions,
-            )
+        incoming = IncomingMessage(
+            event_id=getattr(data, "event_id", "") or message.message_id,
+            message_id=message.message_id or "",
+            chat_id=message.chat_id or "",
+            chat_type=message.chat_type or "group",
+            sender_open_id=sender_open_id,
+            text=text,
+            mentions=mentions,
         )
+        self._pool.submit(self._safe_handle, incoming)
+
+    def _safe_handle(self, incoming) -> None:
+        try:
+            self.coordinator.handle_message(incoming)
+        except Exception:
+            log.exception("处理消息失败：%s", incoming.message_id)
 
     def on_card_action(self, data: Any) -> Any:
         from lark_oapi.event.callback.model.p2_card_action_trigger import (

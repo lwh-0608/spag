@@ -41,7 +41,13 @@ class RulePlannerTest(unittest.TestCase):
 
     def test_bot_takes_report_work(self):
         draft = RulePlanner().plan(ctx("整理报表"))
-        self.assertEqual(draft.tasks[0]["assignee"], "report-bot")
+        # 报表类目标按「口径 → 出第一版 → 复核」拆：动手的步骤交给报表机器人，
+        # 定口径的步骤留给人（decision 本来就要授权）
+        assignees = [t["assignee"] for t in draft.tasks]
+        self.assertIn("report-bot", assignees)
+        decision = [t for t in draft.tasks if t["kind"] == "decision"]
+        self.assertTrue(decision)
+        self.assertNotEqual(decision[0]["assignee"], "report-bot")
 
     def test_human_takes_design_work(self):
         draft = RulePlanner().plan(ctx("设计活动海报"))
@@ -73,6 +79,26 @@ class RulePlannerTest(unittest.TestCase):
         )
         draft = RulePlanner().plan(context)
         self.assertEqual(len({t["assignee"] for t in draft.tasks}), 2)
+
+    def test_project_goal_uses_domain_template(self):
+        draft = RulePlanner().plan(ctx("本周计划是年轻英语角的项目开发"))
+        titles = [t["title"] for t in draft.tasks]
+        self.assertGreaterEqual(len(titles), 4)
+        self.assertTrue(any("确认范围" in t for t in titles))
+        self.assertTrue(any("联调" in t for t in titles))
+        self.assertFalse(any("本周计划是" in t for t in titles))
+        self.assertTrue(any(t["kind"] == "decision" for t in draft.tasks))
+
+    def test_activity_goal_uses_activity_template(self):
+        draft = RulePlanner().plan(ctx("下周办一场英语角活动"))
+        self.assertTrue(any("场地" in t["title"] or "报名" in t["title"] for t in draft.tasks))
+
+    def test_short_chat_is_not_a_goal(self):
+        from coordinator.planner import looks_like_goal
+        self.assertFalse(looks_like_goal("我发了任务给他"))
+        self.assertFalse(looks_like_goal("你好"))
+        self.assertTrue(looks_like_goal("整理回访名单"))
+        self.assertTrue(looks_like_goal("本周计划是年轻英语角的项目开发"))
 
     def test_due_is_future_iso(self):
         draft = RulePlanner().plan(ctx("整理报表"))
