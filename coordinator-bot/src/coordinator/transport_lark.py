@@ -193,9 +193,14 @@ class LarkRuntime:
             "收到消息 chat=%s sender=%s app=%s type=%s text=%r",
             message.chat_id, sender_open_id, app_sender, message.message_type, (message.content or "")[:60],
         )
-        if app_sender:
+        # 飞书事件里机器人发的消息常常 sender_type 不是 app，只给 open_id；
+        # 所以两种身份都要认。
+        known_bot = self.cfg.bot_by_open_id(sender_open_id) or (
+            self.cfg.bot_by_app_id(sender_open_id) if app_sender else None
+        )
+        if app_sender or known_bot:
             # 别的机器人在话题里回的话，转贴到主群（CEO 选的 B 方案）
-            bot = self.cfg.bot_by_app_id(sender_open_id)
+            bot = known_bot
             if bot and getattr(message, "thread_id", ""):
                 body = message.content or ""
                 try:

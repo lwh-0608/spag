@@ -244,6 +244,12 @@ class DeskModeTest(unittest.TestCase):
         )
         self.assertIn("值班秘书", self.h.transport.texts()[-1])
 
+    def test_bot_lookup_by_open_id(self):
+        bot = self.h.cfg.bot_by_open_id("ou_amy")  # 人不在 bots 里
+        self.assertIsNone(bot)
+        self.h.cfg.bots[0].open_id = "ou_bot_x"
+        self.assertEqual(self.h.cfg.bot_by_open_id("ou_bot_x").key, "report-bot")
+
     def test_relay_thread_reply_posts_to_chat(self):
         self.h.cfg.bots[0].app_id = "cli_bot"
         ok = self.h.coordinator.relay_thread_reply("report-bot", "①收到 ②能做事 ③能 /ack", "oc_test")

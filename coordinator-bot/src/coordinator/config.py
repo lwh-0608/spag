@@ -141,6 +141,12 @@ class Config:
                 return m
         return None
 
+    def bot_by_open_id(self, open_id: str) -> Optional[Bot]:
+        for b in self.bots:
+            if b.open_id and b.open_id == open_id:
+                return b
+        return None
+
     def bot_by_app_id(self, app_id: str) -> Optional[Bot]:
         for b in self.bots:
             if b.app_id and b.app_id == app_id:
