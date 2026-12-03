@@ -138,7 +138,13 @@ class LarkRuntime:
             sender_open_id = event.sender.sender_id.open_id or ""
         except AttributeError:
             pass
-        if event.sender and getattr(event.sender, "sender_type", "") == "app":
+        app_sender = bool(event.sender and getattr(event.sender, "sender_type", "") == "app")
+        # 先记录再过滤：事件订阅是否真的通了，靠这一行日志判断
+        log.info(
+            "收到消息 chat=%s sender=%s app=%s type=%s text=%r",
+            message.chat_id, sender_open_id, app_sender, message.message_type, (message.content or "")[:60],
+        )
+        if app_sender:
             return  # 机器人之间不互相触发，避免 @ 回环
         text = ""
         if message.message_type == "text":
@@ -152,10 +158,6 @@ class LarkRuntime:
             return
 
         mentions = [m.id.open_id for m in (message.mentions or []) if m and m.id and m.id.open_id]
-        log.info(
-            "收到消息 chat=%s sender=%s type=%s mentions=%d text=%r",
-            message.chat_id, sender_open_id, message.message_type, len(mentions), text[:60],
-        )
         self.coordinator.handle_message(
             IncomingMessage(
                 event_id=getattr(data, "event_id", "") or message.message_id,

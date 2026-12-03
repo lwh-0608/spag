@@ -71,6 +71,17 @@ class CycleTest(unittest.TestCase):
         self.h.coordinator.handle_message(msg("整理报表", chat_type="p2p", mentions=[]))
         self.assertTrue(self.h.store.list_tasks())
 
+    def test_command_after_server_mention_placeholder(self):
+        # 事件里 @ 是占位符 @_user_1，不是 <at> 标签：命令必须照样识别
+        self.h.coordinator.handle_message(msg("@_user_1 /状态", event_id="evt-m1"))
+        self.assertIn("当前没有未完成", self.h.transport.texts()[-1])
+
+    def test_command_after_at_tag(self):
+        self.h.coordinator.handle_message(
+            msg('<at user_id="ou_bot">Bot</at> /状态', event_id="evt-m2")
+        )
+        self.assertIn("当前没有未完成", self.h.transport.texts()[-1])
+
     def test_plan_command_without_goal_asks_for_goal(self):
         self.h.coordinator.handle_message(msg("/计划"))
         self.assertIn("给我一句话目标", self.h.transport.texts()[-1])

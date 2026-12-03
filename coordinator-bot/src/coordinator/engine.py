@@ -43,7 +43,10 @@ from .transport import CardActionReply, Transport
 
 log = logging.getLogger(__name__)
 
-AT_RE = re.compile(r"<at[^>]*>.*?</at>", re.S)
+# 飞书文本消息里的 @ 有两种形态：客户端 SDK 传入的 <at ...> 标签，
+# 以及服务端事件里的占位符 @_user_1 / @_all（真名在 mentions 数组里）。
+# 只剥前者会让「@机器人 /状态」被当成一句话目标去拆任务。
+AT_RE = re.compile(r"<at[^>]*>.*?</at>|@_user_\d+|@_all", re.S)
 HELP = (
     "我能做这些：\n"
     "· `@我 帮 <一句话目标>` 或 `/计划 <目标>`：拆任务并派给人/机器人\n"
