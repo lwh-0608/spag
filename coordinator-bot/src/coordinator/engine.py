@@ -107,8 +107,12 @@ class Coordinator:
             return
         in_group = msg.chat_type == "group"
         mentioned = bool(msg.mentions)
+        by_name = False
         if not mentioned and "协调机器人" in text:
-            # 有的人直接打名字不打 @：群里喊「协调机器人 …」也算点名
+            # 有的人直接打名字不打 @：群里喊「协调机器人 …」也算点名，
+            # 但只认命令——别人在群里复述机器人的消息时也会带上这个名字，
+            # 那不是派活。要派活请 @ 它，或发 /计划。
+            by_name = True
             mentioned = True
             text = text.replace("协调机器人", " ", 1).strip()
 
@@ -116,7 +120,7 @@ class Coordinator:
             return
 
         try:
-            self._route(text, msg, in_group, mentioned)
+            self._route(text, msg, in_group, mentioned, by_name)
         except Exception:  # 单条消息出错不拖垮长连接
             log.exception("处理消息失败：%s", text[:80])
             self.transport.send_text(msg.chat_id, "这条我处理时出错了，已记日志。换个说法或拆小一点再发一次。")
@@ -144,7 +148,9 @@ class Coordinator:
         self.store.set_meta(key, iso(now) or "")
         return False
 
-    def _route(self, text: str, msg: IncomingMessage, in_group: bool, mentioned: bool) -> None:
+    def _route(
+        self, text: str, msg: IncomingMessage, in_group: bool, mentioned: bool, by_name: bool = False
+    ) -> None:
         if text.startswith(("/完成", "/done")):
             self._finish(msg, text)
         elif text.startswith(("/领取", "/ack")):
@@ -183,6 +189,10 @@ class Coordinator:
             self.run_cycle(goal, msg.chat_id, source=msg.message_id)
         elif text.startswith(("/帮助", "/help")):
             self.transport.send_text(msg.chat_id, HELP)
+        elif by_name and not msg.mentions:
+            # 只在句子里提了名字（没 @）：可能是别人在复述机器人的消息，别当派活
+            log.info("只被点名未 @，按聊天处理：%s", text[:40])
+            return
         elif in_group and not mentioned:
             # 群里没 @ 我的闲聊不掺和
             return

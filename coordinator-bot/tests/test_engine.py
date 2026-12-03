@@ -100,12 +100,20 @@ class CycleTest(unittest.TestCase):
         self.h.coordinator.handle_message(msg("/计划 整理报表", event_id="evt-d3", sender="ou_amy"))
         self.assertGreater(len(self.h.store.list_tasks()), before)
 
-    def test_name_without_at_still_addressed(self):
-        # 有人直接打名字不打 @：群里喊「协调机器人 …」也算点名
+    def test_name_command_without_at_works(self):
+        # 打名字 + 命令：照样执行
         self.h.coordinator.handle_message(
-            msg("协调机器人 整理报表", event_id="evt-name", mentions=[])
+            msg("协调机器人 /状态", event_id="evt-name", mentions=[])
         )
-        self.assertTrue(self.h.store.list_tasks())
+        self.assertIn("当前没有未完成", self.h.transport.texts()[-1])
+
+    def test_plain_text_mentioning_name_is_not_a_goal(self):
+        # 别人复述机器人的消息时也会带名字：不能当派活
+        self.h.coordinator.handle_message(
+            msg("协调机器人 刚说它修好了话题回复，还列了 17 条任务", event_id="evt-recite", mentions=[])
+        )
+        self.assertEqual(self.h.store.list_tasks(), [])
+        self.assertEqual(self.h.transport.sent, [])
 
     def test_paused_ignores_work(self):
         self.h.coordinator.handle_message(msg("/暂停"))
