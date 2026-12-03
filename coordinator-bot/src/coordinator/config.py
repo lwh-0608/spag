@@ -121,6 +121,10 @@ class Config:
     schedule: ScheduleConfig = field(default_factory=ScheduleConfig)
     dry_run: bool = False
     history_limit: int = 40
+    # 本机器人的岗位：operator=自己拆任务派活；desk=值班秘书，只记录/巡检/转交
+    role_mode: str = "operator"
+    # desk 模式下把需求转交给谁（config.bots 里的 key）
+    lead_key: str = ""
 
     # ---- 查询辅助 ----
 
@@ -226,6 +230,8 @@ def load_config(path: Optional[str] = None, env: Optional[Dict[str, str]] = None
         # 演练开关是「安全方向」的：yaml 或 env 任一为真就开，env 关不掉 yaml 的真值
         dry_run=_as_bool(raw.get("dry_run")) or _as_bool(env.get("COORDINATOR_DRY_RUN")),
         history_limit=int(raw.get("history_limit") or 40),
+        role_mode=str(raw.get("role_mode") or "operator"),
+        lead_key=str(raw.get("lead_key") or ""),
         members=[
             Member(
                 key=str(m["key"]),

@@ -204,6 +204,39 @@ class ApprovalFlowTest(unittest.TestCase):
         self.assertIn(self.approval_id, self.h.transport.texts()[-1])
 
 
+class DeskModeTest(unittest.TestCase):
+    """值班秘书岗位：不自己拆任务，转交给总组长。"""
+
+    def setUp(self):
+        cfg = make_config(role_mode="desk", lead_key="report-bot")
+        self.h = Harness(cfg)
+
+    def tearDown(self):
+        self.h.close()
+
+    def test_goal_is_forwarded_not_planned(self):
+        self.h.coordinator.handle_message(msg("/计划 把英语角推进到报名上线", event_id="evt-desk"))
+        self.assertEqual(self.h.store.list_tasks(), [])
+        texts = " ".join(self.h.transport.texts())
+        self.assertIn("新需求", texts)
+        self.assertIn("转给总组长", texts)
+
+    def test_chat_reply_explains_desk_role(self):
+        self.h.coordinator.handle_message(
+            msg("随便聊聊今天的天气", event_id="evt-desk2", mentions=[], chat_type="p2p")
+        )
+        self.assertIn("值班秘书", self.h.transport.texts()[-1])
+
+    def test_tracking_still_works(self):
+        # 记录/巡检能力保留：手工塞一条任务后 /状态 能列出来
+        from coordinator.models import Task
+
+        task = Task(id="T-1203-99", title="别人派的任务", assignee="report-bot")
+        self.h.store.save_task(task)
+        self.h.coordinator.handle_message(msg("/状态", event_id="evt-desk3"))
+        self.assertIn("T-1203-99", self.h.transport.texts()[-1])
+
+
 class ReportFlowTest(unittest.TestCase):
     def setUp(self):
         self.h = Harness()

@@ -49,6 +49,7 @@ log = logging.getLogger(__name__)
 # 只剥前者会让「@机器人 /状态」被当成一句话目标去拆任务。
 AT_RE = re.compile(r"<at[^>]*>.*?</at>|@_user_\d+|@_all", re.S)
 HELP = (
+    "我是值班秘书：记录、巡检、催办、授权卡；拆解与分工归总组长。\n"
     "我能做这些：\n"
     "· `@我 帮 <一句话目标>` 或 `/计划 <目标>`：拆任务并派给人/机器人\n"
     "· `/状态`：看在手任务与会话负载\n"
@@ -205,17 +206,26 @@ class Coordinator:
             if not self._duplicate_goal(msg, text):
                 self.run_cycle(text, msg.chat_id, source=msg.message_id)
         else:
-            self.transport.send_text(
-                msg.chat_id,
-                f"收到「{text[:20]}」。这句我按聊天处理，没拆任务。\n"
-                "要我安排就发：`/计划 <一句话目标>`（例：/计划 本周把年轻英语角开发排出来）",
-            )
+            if self.cfg.role_mode == "desk":
+                self.transport.send_text(
+                    msg.chat_id,
+                    "收到。我是值班秘书：记录、巡检、催办、发授权卡；"
+                    "拆解与分工由总组长负责。要提需求发 `/计划 <一句话目标>`，我转给他。",
+                )
+            else:
+                self.transport.send_text(
+                    msg.chat_id,
+                    f"收到「{text[:20]}」。这句我按聊天处理，没拆任务。\n"
+                    "要我安排就发：`/计划 <一句话目标>`（例：/计划 本周把年轻英语角开发排出来）",
+                )
 
     # ------------------------------------------------------------------
     # 计划
     # ------------------------------------------------------------------
 
     def run_cycle(self, goal: str, chat_id: str, source: str = "") -> PlanResult:
+        if self.cfg.role_mode == "desk":
+            return self._forward_to_lead(goal, chat_id, source)
         now = self.clock()
         ctx = PlanContext(
             goal=goal,
@@ -259,6 +269,34 @@ class Coordinator:
 
         self.transport.send_text(chat_id, dispatcher.render_plan_summary(self.cfg, result))
         return result
+
+    def _forward_to_lead(self, goal: str, chat_id: str, source: str) -> PlanResult:
+        """值班秘书模式：不自己拆任务，转给总组长（desk 岗位边界）。
+
+        CEO 定的分工是：总组长负责岗位分配与任务闭环，值班台只记录与跟进。
+        越权拆任务等于两个人抢同一件事。
+        """
+
+        lead = self.cfg.bot(self.cfg.lead_key) if self.cfg.lead_key else None
+        if lead is None:
+            self.transport.send_text(chat_id, "收到，但没配置总组长（lead_key），这条先记着。")
+            return PlanResult(cycle_id="-", goal=goal, tasks=[], needs_owner=[], auto=[], planner="desk")
+
+        mention = dispatcher.mention_for(self.cfg, lead.key)
+        text = (
+            (mention.render() if mention else lead.name)
+            + f" 新需求（来自群，CEO 已知会）：{goal[:300]}\n"
+            "请拆解、按岗位分配并持续跟进到闭环；我这边负责记录状态与巡检。"
+        )
+        with _no_thread():
+            self.transport.send_text(chat_id, text)
+        self.transport.send_text(
+            chat_id,
+            f"📨 已收到并转给总组长（{lead.name}）：{goal[:60]}\n"
+            "我负责记录与巡检，拆解和分工由总组长定。",
+        )
+        self.store.save_cycle(f"REQ-{self.store.next_seq('req:' + self.clock().strftime('%Y%m%d')):02d}", goal, "desk", 0)
+        return PlanResult(cycle_id="-", goal=goal, tasks=[], needs_owner=[], auto=[], planner="desk")
 
     def _materialize(self, draft: PlanDraft, goal: str, now: datetime, source: str) -> PlanResult:
         date_key = now.strftime("%Y%m%d")
@@ -737,6 +775,12 @@ class Coordinator:
 
     def _paused(self) -> bool:
         return self.store.get_meta("paused", "0") == "1"
+
+
+def _no_thread():
+    from .transport import suppress_thread
+
+    return suppress_thread()
 
 
 def _parse_dt(value: Optional[str]) -> Optional[datetime]:
