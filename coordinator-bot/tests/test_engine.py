@@ -1,0 +1,262 @@
+"""端到端：一条群消息 → 计划 → 授权 → 派发 → 回报 → 巡检。
+
+全部跑在 DryRunTransport + 内存 SQLite 上，不发一条真实消息。
+"""
+
+from __future__ import annotations
+
+import unittest
+
+from support import Harness, make_config
+
+from coordinator.engine import IncomingMessage
+from coordinator.models import (
+    STATUS_ACKED,
+    STATUS_AWAITING,
+    STATUS_BLOCKED,
+    STATUS_DISPATCHED,
+    STATUS_DONE,
+    STATUS_EXPIRED,
+    STATUS_REJECTED,
+)
+
+
+def msg(text: str, *, event_id: str = "evt-1", sender: str = "ou_levi", chat_type: str = "group",
+        mentions: list[str] | None = None) -> IncomingMessage:
+    return IncomingMessage(
+        event_id=event_id,
+        message_id=event_id,
+        chat_id="oc_test",
+        chat_type=chat_type,
+        sender_open_id=sender,
+        text=text,
+        mentions=["ou_bot"] if mentions is None else mentions,
+    )
+
+
+class CycleTest(unittest.TestCase):
+    def setUp(self):
+        self.h = Harness()
+
+    def tearDown(self):
+        self.h.close()
+
+    def test_mixed_plan_dispatches_safe_and_holds_risky(self):
+        result = self.h.coordinator.run_cycle("整理报表；更新报价单", "oc_test", source="om_1")
+        self.assertEqual(len(result.tasks), 2)
+        self.assertEqual(len(result.auto), 1)
+        self.assertEqual(len(result.needs_owner), 1)
+        self.assertEqual(result.auto[0].status, STATUS_DISPATCHED)
+        self.assertEqual(result.needs_owner[0].status, STATUS_AWAITING)
+        self.assertTrue(any(o.kind == "card" for o in self.h.transport.sent))
+        summary = [o for o in self.h.transport.sent if o.kind == "text"][-1].text
+        self.assertIn("待你授权 1 项", summary)
+
+    def test_approval_card_only_for_owner_flow(self):
+        self.h.coordinator.run_cycle("更新报价单", "oc_test")
+        card = [o for o in self.h.transport.sent if o.kind == "card"][0].card
+        self.assertIn("需要授权", card["header"]["title"]["content"])
+
+    def test_duplicate_event_ignored(self):
+        self.h.coordinator.handle_message(msg("/计划 整理报表"))
+        first = len(self.h.transport.sent)
+        self.h.coordinator.handle_message(msg("/计划 整理报表"))  # 同一 event_id
+        self.assertEqual(len(self.h.transport.sent), first)
+
+    def test_group_chatter_without_mention_ignored(self):
+        self.h.coordinator.handle_message(msg("中午吃什么", mentions=[]))
+        self.assertEqual(self.h.transport.sent, [])
+
+    def test_direct_message_without_mention_is_planned(self):
+        self.h.coordinator.handle_message(msg("整理报表", chat_type="p2p", mentions=[]))
+        self.assertTrue(self.h.store.list_tasks())
+
+    def test_plan_command_without_goal_asks_for_goal(self):
+        self.h.coordinator.handle_message(msg("/计划"))
+        self.assertIn("给我一句话目标", self.h.transport.texts()[-1])
+
+    def test_paused_ignores_work(self):
+        self.h.coordinator.handle_message(msg("/暂停"))
+        before = len(self.h.transport.sent)
+        self.h.coordinator.handle_message(msg("/计划 整理报表", event_id="evt-2"))
+        self.assertEqual(len(self.h.transport.sent), before)
+        self.h.coordinator.handle_message(msg("/恢复", event_id="evt-3"))
+        self.h.coordinator.handle_message(msg("/计划 整理报表", event_id="evt-4"))
+        self.assertTrue(self.h.store.list_tasks())
+
+
+class ApprovalFlowTest(unittest.TestCase):
+    def setUp(self):
+        self.h = Harness()
+        self.result = self.h.coordinator.run_cycle("更新报价单；发公众号预告", "oc_test")
+        self.approval_id = self.h.store.pending_approvals()[0].id
+        self.tasks = self.h.store.list_tasks(statuses=[STATUS_AWAITING])
+
+    def tearDown(self):
+        self.h.close()
+
+    def test_non_owner_cannot_approve(self):
+        reply = self.h.coordinator.handle_card_action(
+            {"action": "approve_all", "approval_id": self.approval_id}, "ou_amy"
+        )
+        self.assertEqual(reply.toast_type, "error")
+        self.assertIn("Levi", reply.toast_content)
+        still = self.h.store.list_tasks(statuses=[STATUS_AWAITING])
+        self.assertEqual(len(still), len(self.tasks))
+
+    def test_owner_approve_all_dispatches(self):
+        reply = self.h.coordinator.handle_card_action(
+            {"action": "approve_all", "approval_id": self.approval_id}, "ou_levi"
+        )
+        self.assertEqual(reply.toast_type, "success")
+        self.assertIn("已批准", reply.toast_content)
+        approval = self.h.store.get_approval(self.approval_id)
+        self.assertEqual(approval.status, "approved")
+        self.assertTrue(all(t.status != STATUS_AWAITING for t in self.h.store.list_tasks()))
+        self.assertIsNotNone(reply.card)
+
+    def test_owner_approve_single_keeps_other_pending(self):
+        first = self.tasks[0]
+        self.h.coordinator.handle_card_action(
+            {"action": "approve", "approval_id": self.approval_id, "task_id": first.id}, "ou_levi"
+        )
+        self.assertEqual(self.h.store.get_task(first.id).status, STATUS_DISPATCHED)
+        remaining = [t for t in self.h.store.list_tasks() if t.status == STATUS_AWAITING]
+        self.assertEqual(len(remaining), len(self.tasks) - 1)
+        self.assertEqual(self.h.store.get_approval(self.approval_id).status, "pending")
+
+    def test_reject_marks_rejected(self):
+        first = self.tasks[0]
+        self.h.coordinator.handle_card_action(
+            {"action": "reject", "approval_id": self.approval_id, "task_id": first.id}, "ou_levi"
+        )
+        self.assertEqual(self.h.store.get_task(first.id).status, STATUS_REJECTED)
+        self.assertIn("已驳回", self.h.transport.texts()[-1])
+        # 被驳回的任务不能再被派发
+        bodies = [o.text for o in self.h.transport.sent if o.kind == "text" and first.id in o.text]
+        self.assertFalse(any("请查收" in b for b in bodies))
+
+    def test_unknown_approval_returns_error(self):
+        reply = self.h.coordinator.handle_card_action({"action": "approve_all", "approval_id": "AP-x"}, "ou_levi")
+        self.assertEqual(reply.toast_type, "error")
+
+    def test_approve_via_chat_command(self):
+        target = self.tasks[0]
+        self.h.coordinator.handle_message(msg(f"/批准 {target.id}", event_id="evt-cmd"))
+        self.assertEqual(self.h.store.get_task(target.id).status, STATUS_DISPATCHED)
+
+    def test_reject_via_chat_command_by_non_owner_ignored(self):
+        target = self.tasks[0]
+        self.h.coordinator.handle_message(msg(f"/驳回 {target.id}", event_id="evt-cmd", sender="ou_bob"))
+        self.assertEqual(self.h.store.get_task(target.id).status, STATUS_AWAITING)
+        self.assertIn("本人确认", self.h.transport.texts()[-1])
+
+    def test_list_pending(self):
+        self.h.coordinator.handle_message(msg("/授权", event_id="evt-pending"))
+        self.assertIn(self.approval_id, self.h.transport.texts()[-1])
+
+
+class ReportFlowTest(unittest.TestCase):
+    def setUp(self):
+        self.h = Harness()
+        self.result = self.h.coordinator.run_cycle("整理报表", "oc_test")
+        self.task = self.result.auto[0]
+
+    def tearDown(self):
+        self.h.close()
+
+    def test_done(self):
+        self.h.coordinator.handle_message(msg(f"/done {self.task.id}", event_id="evt-d"))
+        self.assertEqual(self.h.store.get_task(self.task.id).status, STATUS_DONE)
+        self.assertIn("已完成", self.h.transport.texts()[-1])
+
+    def test_ack(self):
+        self.h.coordinator.handle_message(msg(f"/ack {self.task.id}", event_id="evt-a"))
+        self.assertEqual(self.h.store.get_task(self.task.id).status, STATUS_ACKED)
+
+    def test_block_records_reason(self):
+        self.h.coordinator.handle_message(msg(f"/block {self.task.id} 等客户确认", event_id="evt-b"))
+        stored = self.h.store.get_task(self.task.id)
+        self.assertEqual(stored.status, STATUS_BLOCKED)
+        self.assertIn("等客户确认", stored.detail)
+
+    def test_unknown_task_is_reported(self):
+        self.h.coordinator.handle_message(msg("/done T-9999-99", event_id="evt-x"))
+        self.assertIn("找不到", self.h.transport.texts()[-1])
+
+    def test_status_command(self):
+        self.h.coordinator.handle_message(msg("/状态", event_id="evt-s"))
+        self.assertIn(self.task.id, self.h.transport.texts()[-1])
+
+
+class SweepTest(unittest.TestCase):
+    def setUp(self):
+        self.h = Harness()
+        self.result = self.h.coordinator.run_cycle("整理报表", "oc_test")
+        self.task = self.result.auto[0]
+
+    def tearDown(self):
+        self.h.close()
+
+    def test_overdue_reminder_once_per_window(self):
+        self.h.advance(days=3)
+        actions = self.h.coordinator.sweep()
+        self.assertTrue(any(self.task.id in a for a in actions))
+        again = self.h.coordinator.sweep()
+        self.assertFalse(any(self.task.id in a for a in again))
+        self.h.advance(hours=5)
+        third = self.h.coordinator.sweep()
+        self.assertTrue(any(self.task.id in a for a in third))
+
+    def test_approval_reminder_then_expire(self):
+        approval = self.h.coordinator.run_cycle("更新报价单", "oc_test")
+        ap = self.h.store.pending_approvals()[0]
+        self.h.advance(minutes=241)
+        actions = self.h.coordinator.sweep()
+        self.assertTrue(any("授权提醒" in a for a in actions))
+        self.assertEqual(self.h.store.get_approval(ap.id).status, "pending")
+        self.h.advance(minutes=500)
+        actions = self.h.coordinator.sweep()
+        self.assertTrue(any("授权过期" in a for a in actions))
+        self.assertEqual(self.h.store.get_approval(ap.id).status, "expired")
+        for tid in ap.task_ids:
+            self.assertEqual(self.h.store.get_task(tid).status, STATUS_EXPIRED)
+
+    def test_sweep_skipped_when_paused(self):
+        self.h.store.set_meta("paused", "1")
+        self.h.advance(days=3)
+        self.assertEqual(self.h.coordinator.sweep(), [])
+
+
+class ScheduledTest(unittest.TestCase):
+    def setUp(self):
+        self.h = Harness()
+
+    def tearDown(self):
+        self.h.close()
+
+    def test_daily_plan_is_digest_not_new_tasks(self):
+        self.h.coordinator.run_cycle("整理报表", "oc_test")
+        before = len(self.h.store.list_tasks())
+        result = self.h.coordinator.daily_plan("oc_test")
+        self.assertEqual(result.cycle_id, "digest")
+        self.assertEqual(len(self.h.store.list_tasks()), before)  # 不再重复造任务
+        self.assertIn("今日安排", self.h.transport.texts()[-1])
+
+    def test_daily_plan_when_idle(self):
+        result = self.h.coordinator.daily_plan("oc_test")
+        self.assertEqual(result.cycle_id, "-")
+        self.assertIn("在手任务为 0", self.h.transport.texts()[-1])
+
+    def test_weekly_summary_counts(self):
+        self.h.coordinator.run_cycle("整理报表", "oc_test")
+        task = self.h.store.list_tasks()[0]
+        self.h.coordinator.handle_message(msg(f"/done {task.id}", event_id="evt-w"))
+        self.h.coordinator.weekly_summary("oc_test")
+        text = self.h.transport.texts()[-1]
+        self.assertIn("新建", text)
+        self.assertIn("完成", text)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,69 @@
+# 协调机器人配置样板（可提交；这里不放任何 secret）
+#
+# 复制成 config.yaml 后按注释替换占位符：
+#   cp config.example.yaml config.yaml
+# App Secret 只从环境变量读（app_secret_env 指向变量名），不要写进本文件。
+
+app_id: APP_ID
+app_secret_env: COORDINATOR_APP_SECRET
+
+owner_name: Levi
+
+# 机器人常驻的群（chat_id）。留空时会读 COORDINATOR_CHAT_ID / CHAT_ID。
+chats:
+  - CHAT_ID
+
+database: coordinator.sqlite3
+history_limit: 40
+dry_run: false
+
+# 能被派活的人。assignee 只有能在这里解析出 open_id 才会真的被 @ 到。
+members:
+  - key: levi
+    name: Levi
+    open_id: OWNER_OPEN_ID
+    roles: [owner]
+    skills: [决策, 商务, 客户]
+    capacity_hours: 6
+  - key: MEMBER_KEY
+    name: MEMBER_NAME
+    open_id: MEMBER_OPEN_ID
+    roles: [ROLE]
+    skills: [SKILL]
+    capacity_hours: 8
+
+# 被驱动的其他机器人，三种传输方式按优先级取第一个可用的：
+#   open_id      → 自建应用机器人，群里 @ 它下发
+#   dispatch_url → 我们自己的机器人，POST 任务 JSON（可加 HMAC 签名）
+#   webhook_url  → 群自定义机器人，直接以它的身份发消息
+bots:
+  - key: BOT_KEY
+    name: BOT_NAME
+    open_id: BOT_OPEN_ID
+    capabilities: [抓取, 报表, 推送]
+
+policy:
+  owner_open_id: OWNER_OPEN_ID
+  # 这些类型的任务一律等授权：decision=拍板类，external=对外沟通/发布
+  require_approval_kinds: [decision, external]
+  # 超过这个工时的任务也不自动派发
+  max_auto_hours: 4
+  risky_keywords: [对外, 客户, 报价, 合同, 付款, 工资, 权限, 上线, 发布, 删除, 法务, 解约]
+  # 授权超时：先提醒一次，两倍时间后转「过期」
+  approval_timeout_minutes: 240
+  max_tasks_per_cycle: 6
+
+llm:
+  # 关掉也能用：规则 planner 会按技能命中 + 在手负载做分配
+  enabled: false
+  base_url: https://api.deepseek.com/v1
+  model: deepseek-chat
+  api_key_env: LLM_API_KEY
+  temperature: 0.2
+  timeout_seconds: 60
+
+schedule:
+  daily_plan_at: "09:30"          # 工作日到点按在手任务生成今日安排
+  sweep_minutes: 30               # 巡检间隔：逾期提醒、授权催办
+  weekly_summary_at: "fri 18:00"  # 周报
+  workdays: [1, 2, 3, 4, 5]       # 1=周一

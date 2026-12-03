@@ -1,0 +1,221 @@
+"""飞书侧实现：长连接收事件 + OpenAPI 发消息 + 卡片回调。
+
+只有这个文件 import lark_oapi。核心逻辑不依赖它，
+所以单测可以在没装 SDK、没有网络的环境下跑完整流程。
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import urllib.request
+from typing import Any, Callable, Dict, List, Optional
+
+from .config import Config
+from .transport import CardActionReply, Mention, Transport
+
+log = logging.getLogger(__name__)
+
+
+class LarkTransport(Transport):
+    def __init__(self, cfg: Config):
+        import lark_oapi as lark
+
+        self.cfg = cfg
+        self._lark = lark
+        self.client = (
+            lark.Client.builder()
+            .app_id(cfg.app_id)
+            .app_secret(cfg.app_secret)
+            .log_level(lark.LogLevel.WARNING)
+            .build()
+        )
+
+    # ---- 发送 ----
+
+    def send_text(self, chat_id: str, text: str, mentions: Optional[List[Mention]] = None) -> str:
+        from lark_oapi.api.im.v1 import CreateMessageRequest, CreateMessageRequestBody
+
+        body = (
+            CreateMessageRequestBody.builder()
+            .receive_id(chat_id)
+            .msg_type("text")
+            .content(json.dumps({"text": text}, ensure_ascii=False))
+            .build()
+        )
+        req = (
+            CreateMessageRequest.builder()
+            .receive_id_type("chat_id")
+            .request_body(body)
+            .build()
+        )
+        resp = self.client.im.v1.message.create(req)
+        if not resp.success():
+            raise RuntimeError(f"发消息失败：code={resp.code} msg={resp.msg}")
+        return resp.data.message_id
+
+    def send_card(self, chat_id: str, card: Dict[str, Any]) -> str:
+        from lark_oapi.api.im.v1 import CreateMessageRequest, CreateMessageRequestBody
+
+        body = (
+            CreateMessageRequestBody.builder()
+            .receive_id(chat_id)
+            .msg_type("interactive")
+            .content(json.dumps(card, ensure_ascii=False))
+            .build()
+        )
+        req = (
+            CreateMessageRequest.builder()
+            .receive_id_type("chat_id")
+            .request_body(body)
+            .build()
+        )
+        resp = self.client.im.v1.message.create(req)
+        if not resp.success():
+            raise RuntimeError(f"发卡片失败：code={resp.code} msg={resp.msg}")
+        return resp.data.message_id
+
+    def update_card(self, message_id: str, card: Dict[str, Any]) -> None:
+        from lark_oapi.api.im.v1 import PatchMessageRequest, PatchMessageRequestBody
+
+        req = (
+            PatchMessageRequest.builder()
+            .message_id(message_id)
+            .request_body(
+                PatchMessageRequestBody.builder()
+                .content(json.dumps(card, ensure_ascii=False))
+                .build()
+            )
+            .build()
+        )
+        resp = self.client.im.v1.message.patch(req)
+        if not resp.success():
+            log.warning("更新卡片失败：code=%s msg=%s", resp.code, resp.msg)
+
+    # ---- 驱动其他机器人 ----
+
+    def send_to_bot(
+        self, *, bot_key: str, payload: Dict[str, Any], webhook_url: str = "", dispatch_url: str = ""
+    ) -> str:
+        if webhook_url:
+            return self._post(webhook_url, payload)
+        if dispatch_url:
+            return self._post(dispatch_url, payload)
+        raise RuntimeError(f"{bot_key} 没有可用的下发地址")
+
+    @staticmethod
+    def _post(url: str, payload: Dict[str, Any]) -> str:
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            return resp.read().decode("utf-8", "ignore")[:200]
+
+
+# --------------------------------------------------------------------------
+# 事件接线
+# --------------------------------------------------------------------------
+
+
+class LarkRuntime:
+    """把 SDK 事件翻译成 Coordinator 的入参。"""
+
+    def __init__(self, cfg: Config, coordinator, transport: LarkTransport):
+        self.cfg = cfg
+        self.coordinator = coordinator
+        self.transport = transport
+
+    def on_message(self, data: Any) -> None:
+        from .engine import IncomingMessage
+
+        event = data.event
+        message = event.message
+        sender_open_id = ""
+        try:
+            sender_open_id = event.sender.sender_id.open_id or ""
+        except AttributeError:
+            pass
+        if event.sender and getattr(event.sender, "sender_type", "") == "app":
+            return  # 机器人之间不互相触发，避免 @ 回环
+        text = ""
+        if message.message_type == "text":
+            try:
+                text = json.loads(message.content or "{}").get("text", "")
+            except json.JSONDecodeError:
+                text = message.content or ""
+        elif message.message_type == "post":
+            text = _flatten_post(message.content or "")
+        else:
+            return
+
+        mentions = [m.id.open_id for m in (message.mentions or []) if m and m.id and m.id.open_id]
+        self.coordinator.handle_message(
+            IncomingMessage(
+                event_id=getattr(data, "event_id", "") or message.message_id,
+                message_id=message.message_id or "",
+                chat_id=message.chat_id or "",
+                chat_type=message.chat_type or "group",
+                sender_open_id=sender_open_id,
+                text=text,
+                mentions=mentions,
+            )
+        )
+
+    def on_card_action(self, data: Any) -> Any:
+        from lark_oapi.event.callback.model.p2_card_action_trigger import (
+            CallBackCard,
+            CallBackToast,
+            P2CardActionTriggerResponse,
+        )
+
+        event = data.event
+        operator = ""
+        try:
+            operator = event.operator.open_id or ""
+        except AttributeError:
+            pass
+        value = (event.action.value if event.action and event.action.value else {}) or {}
+        reply: CardActionReply = self.coordinator.handle_card_action(value, operator)
+        resp = P2CardActionTriggerResponse()
+        resp.toast = CallBackToast({"type": reply.toast_type, "content": reply.toast_content})
+        if reply.card:
+            resp.card = CallBackCard({"type": "raw", "data": reply.card})
+        return resp
+
+    def build_ws_client(self):
+        import lark_oapi as lark
+
+        handler = (
+            lark.EventDispatcherHandler.builder("", "")
+            .register_p2_im_message_receive_v1(self.on_message)
+            .register_p2_card_action_trigger(self.on_card_action)
+            .build()
+        )
+        return lark.ws.Client(
+            self.cfg.app_id,
+            self.cfg.app_secret,
+            event_handler=handler,
+            log_level=lark.LogLevel.INFO,
+        )
+
+
+def _flatten_post(content: str) -> str:
+    """富文本消息取纯文本：{title, content:[[{tag,text}]]}。"""
+
+    try:
+        data = json.loads(content)
+    except json.JSONDecodeError:
+        return content
+    parts: List[str] = []
+    if isinstance(data, dict):
+        if data.get("title"):
+            parts.append(str(data["title"]))
+        for line in data.get("content") or []:
+            for node in line if isinstance(line, list) else []:
+                if isinstance(node, dict) and node.get("tag") in ("text", "a", "at"):
+                    parts.append(str(node.get("text") or node.get("user_id") or ""))
+            parts.append("\n")
+    return "".join(parts).strip()

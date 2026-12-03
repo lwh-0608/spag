@@ -1,0 +1,140 @@
+"""消息渲染与派发：@ 要真 @ 到人，机器人要拿到结构化 payload。"""
+
+from __future__ import annotations
+
+import os
+import unittest
+
+from support import make_config
+
+from coordinator import dispatcher
+from coordinator.models import Task
+from coordinator.transport import DryRunTransport
+
+
+def task(**overrides) -> Task:
+    base = dict(
+        id="T-1203-01",
+        title="整理回访名单",
+        assignee="amy",
+        detail="从 CRM 导出近 30 天",
+        acceptance="名单贴群里",
+        priority="P1",
+        est_hours=1.5,
+        due="2026-12-04T10:00:00+00:00",
+    )
+    base.update(overrides)
+    return Task(**base)
+
+
+class RenderTest(unittest.TestCase):
+    def setUp(self):
+        self.cfg = make_config()
+
+    def test_assignment_mentions_assignee(self):
+        text = dispatcher.render_assignment(self.cfg, task())
+        self.assertIn('<at user_id="ou_amy">Amy</at>', text)
+        self.assertIn("T-1203-01", text)
+        self.assertIn("/done T-1203-01", text)
+        self.assertIn("验收：名单贴群里", text)
+
+    def test_assignment_to_bot_uses_bot_name(self):
+        text = dispatcher.render_assignment(self.cfg, task(assignee="report-bot"))
+        self.assertIn("报表机器人", text)
+
+    def test_status_groups_by_assignee(self):
+        text = dispatcher.render_status(
+            self.cfg, [task(), task(id="T-1203-02", title="做报表", assignee="bob")]
+        )
+        self.assertIn("Amy", text)
+        self.assertIn("Bob", text)
+        self.assertIn("2 项", text)
+
+    def test_status_empty(self):
+        self.assertEqual(dispatcher.render_status(self.cfg, []), "当前没有未完成任务。")
+
+
+class ApprovalCardTest(unittest.TestCase):
+    def setUp(self):
+        self.cfg = make_config()
+
+    def test_card_has_reason_and_buttons(self):
+        t = task(requires_approval=True, approval_reasons=["P0 优先级"], approval_id="AP-1203-01")
+        card = dispatcher.build_approval_card(self.cfg, "AP-1203-01", "CY-1203-01", "本周目标", [t])
+        self.assertIn("需要授权", card["header"]["title"]["content"])
+        values = [
+            btn["value"]
+            for el in card["elements"]
+            if el["tag"] == "action"
+            for btn in el["actions"]
+        ]
+        actions = {v["action"] for v in values}
+        self.assertEqual(actions, {"approve", "reject", "approve_all", "reject_all"})
+        per_task = [v for v in values if v.get("task_id")]
+        self.assertEqual({v["approval_id"] for v in per_task}, {"AP-1203-01"})
+        self.assertTrue(all(v["task_id"] == "T-1203-01" for v in per_task))
+        self.assertTrue(
+            any("P0 优先级" in (el.get("text", {}).get("content") or "") for el in card["elements"])
+        )
+
+    def test_card_text_is_mention_free(self):
+        card = dispatcher.build_approval_card(self.cfg, "AP-1", "CY-1", "目标", [task()])
+        self.assertNotIn("<at", str(card))
+
+
+class DispatchTest(unittest.TestCase):
+    def setUp(self):
+        self.cfg = make_config()
+        self.transport = DryRunTransport()
+
+    def test_human_gets_text_message(self):
+        ok = dispatcher.dispatch_task(self.transport, self.cfg, task(), "oc_test")
+        self.assertTrue(ok)
+        self.assertEqual(self.transport.sent[0].kind, "text")
+
+    def test_webhook_bot_gets_wrapped_payload(self):
+        ok = dispatcher.dispatch_task(
+            self.transport, self.cfg, task(assignee="report-bot"), "oc_test"
+        )
+        self.assertTrue(ok)
+        bot_msgs = [o for o in self.transport.sent if o.kind == "bot"]
+        self.assertEqual(len(bot_msgs), 1)
+        payload = bot_msgs[0].payload
+        self.assertEqual(payload["msg_type"], "text")
+        self.assertIn("T-1203-01", payload["content"]["text"])
+
+    def test_dispatch_url_bot_gets_structured_task(self):
+        dispatcher.dispatch_task(
+            self.transport, self.cfg, task(assignee="notify-bot"), "oc_test"
+        )
+        payload = [o for o in self.transport.sent if o.kind == "bot"][0].payload
+        self.assertEqual(payload["task_id"], "T-1203-01")
+        self.assertEqual(payload["priority"], "P1")
+        self.assertIn("done", payload["reply"])
+
+    def test_dispatch_url_signed_when_secret_present(self):
+        os.environ["COORDINATOR_DISPATCH_SECRET"] = "s3cret"
+        try:
+            dispatcher.dispatch_task(
+                self.transport, self.cfg, task(assignee="notify-bot"), "oc_test"
+            )
+        finally:
+            os.environ.pop("COORDINATOR_DISPATCH_SECRET", None)
+        payload = [o for o in self.transport.sent if o.kind == "bot"][0].payload
+        self.assertIn("signature", payload)
+        self.assertEqual(len(payload["signature"]), 64)
+
+    def test_unknown_assignee_is_not_sent(self):
+        ok = dispatcher.dispatch_task(self.transport, self.cfg, task(assignee="ghost"), "oc_test")
+        self.assertFalse(ok)
+        self.assertEqual(self.transport.sent, [])
+
+    def test_dispatch_tasks_returns_sent_ids(self):
+        sent = dispatcher.dispatch_tasks(
+            self.transport, self.cfg, [task(), task(id="T-1203-02", assignee="bob")], "oc_test"
+        )
+        self.assertEqual(sent, ["T-1203-01", "T-1203-02"])
+
+
+if __name__ == "__main__":
+    unittest.main()
