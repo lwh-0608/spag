@@ -224,6 +224,10 @@ lark-cli im +chat-members-list --chat-id CHAT_ID --as bot \
 
 ---
 
+> 图省事：`python3 scripts/roster.py --chat CHAT_ID` 会按**本应用**命名空间列出群里的
+> 机器人与成员，并打印可直接粘进 `config.yaml` 的片段。open_id 按应用隔离，
+> 抄别的应用（或别的 bot）查到的 `ou_` 一定会 @ 错人。
+
 ## 六、写配置：环境变量 ↔ `config.yaml`
 
 配置两层，**环境变量覆盖 `config.yaml`**（`config.py:load_config`）。Secret 只走环境变量。
