@@ -108,7 +108,14 @@ class Coordinator:
         if not text:
             return
         in_group = msg.chat_type == "group"
-        mentioned = bool(msg.mentions)
+        if self.cfg.self_open_ids:
+            mentioned = any(oid in self.cfg.self_open_ids for oid in msg.mentions)
+            if msg.mentions and not mentioned:
+                # @ 的是别人（或别的机器人）：这条不是给我的，连命令都不响应
+                log.info("消息 @ 的是别人，跳过")
+                return
+        else:
+            mentioned = bool(msg.mentions)
         by_name = False
         if not mentioned and "协调机器人" in text:
             # 有的人直接打名字不打 @：群里喊「协调机器人 …」也算点名，

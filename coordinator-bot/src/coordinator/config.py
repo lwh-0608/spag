@@ -125,6 +125,9 @@ class Config:
     role_mode: str = "operator"
     # desk 模式下把需求转交给谁（config.bots 里的 key）
     lead_key: str = ""
+    # 本机器人自己的 open_id（可能有多个命名空间）。只有 @ 到这些之一才算叫我，
+    # 否则群里 @ 别的机器人时我也会插嘴。
+    self_open_ids: List[str] = field(default_factory=list)
 
     # ---- 查询辅助 ----
 
@@ -232,6 +235,7 @@ def load_config(path: Optional[str] = None, env: Optional[Dict[str, str]] = None
         history_limit=int(raw.get("history_limit") or 40),
         role_mode=str(raw.get("role_mode") or "operator"),
         lead_key=str(raw.get("lead_key") or ""),
+        self_open_ids=[str(x) for x in (raw.get("self_open_ids") or [])],
         members=[
             Member(
                 key=str(m["key"]),

@@ -102,6 +102,15 @@ class CycleTest(unittest.TestCase):
         self.h.coordinator.handle_message(msg("/计划 整理报表", event_id="evt-d3", sender="ou_amy"))
         self.assertGreater(len(self.h.store.list_tasks()), before)
 
+    def test_mentioning_another_bot_is_not_for_us(self):
+        # 群里 @ 别人（不是我们）的消息不该被处理
+        self.h.cfg.self_open_ids = ["ou_self"]
+        self.h.coordinator.handle_message(
+            msg("@_user_1 /计划 整理报表", event_id="evt-other", mentions=["ou_someone_else"])
+        )
+        self.assertEqual(self.h.store.list_tasks(), [])
+        self.assertEqual(self.h.transport.sent, [])
+
     def test_name_command_without_at_works(self):
         # 打名字 + 命令：照样执行
         self.h.coordinator.handle_message(
