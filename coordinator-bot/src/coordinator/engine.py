@@ -130,6 +130,7 @@ class Coordinator:
         if self._paused() and not text.startswith(("/恢复", "/resume")):
             return
 
+        log.info("路由：mentioned=%s by_name=%s text=%r", mentioned, by_name, text[:40])
         try:
             self._route(text, msg, in_group, mentioned, by_name)
         except Exception:  # 单条消息出错不拖垮长连接

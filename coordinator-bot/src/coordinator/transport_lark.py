@@ -218,7 +218,8 @@ class LarkRuntime:
                 self.coordinator.relay_thread_reply(bot.key, text, message.chat_id or "")
             # 总组长可以给台账下命令（/岗位 /状态 /改派），但只认斜杠命令，
             # 不把它的自然语言当目标——避免两个机器人互相派活形成回环。
-            command = text.strip()
+            # 事件里的文本是 "@_user_1 /岗位"：先剥掉 @ 占位符再判断命令
+            command = re.sub(r"<at[^>]*>.*?</at>|@_user_\d+|@_all", "", text).strip()
             if command.startswith("协调机器人"):
                 command = command[len("协调机器人"):].strip()
             if bot and bot.key == self.cfg.lead_key and command.startswith("/"):
