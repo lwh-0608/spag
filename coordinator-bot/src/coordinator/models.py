@@ -22,6 +22,7 @@ STATUS_DONE = "done"
 STATUS_REJECTED = "rejected"
 STATUS_EXPIRED = "expired"
 STATUS_BLOCKED = "blocked"
+STATUS_ARCHIVED = "archived"
 
 OPEN_STATUSES = (STATUS_QUEUED, STATUS_AWAITING, STATUS_DISPATCHED, STATUS_ACKED, STATUS_BLOCKED)
 
@@ -91,8 +92,8 @@ class Task:
         data["approval_reasons"] = json.loads(data.get("approval_reasons") or "[]")
         return cls(**data)
 
-    def touch(self) -> None:
-        self.updated_at = iso(now_utc()) or self.updated_at
+    def touch(self, at: Optional[datetime] = None) -> None:
+        self.updated_at = iso(at or now_utc()) or self.updated_at
 
     def brief(self) -> str:
         return f"{self.id} {self.title} → {self.assignee}（{self.priority}/{self.est_hours}h）"

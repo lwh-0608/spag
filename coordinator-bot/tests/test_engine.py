@@ -50,7 +50,9 @@ class CycleTest(unittest.TestCase):
         self.assertEqual(result.needs_owner[0].status, STATUS_AWAITING)
         self.assertTrue(any(o.kind == "card" for o in self.h.transport.sent))
         summary = [o for o in self.h.transport.sent if o.kind == "text"][-1].text
-        self.assertIn("待你授权 1 项", summary)
+        self.assertIn("收到", summary)
+        self.assertIn("1 条等你拍板", summary)
+        self.assertIn("自动验收关闭", summary)
 
     def test_approval_card_only_for_owner_flow(self):
         self.h.coordinator.run_cycle("更新报价单", "oc_test")
@@ -114,6 +116,12 @@ class CycleTest(unittest.TestCase):
         )
         self.assertEqual(self.h.store.list_tasks(), [])
         self.assertEqual(self.h.transport.sent, [])
+
+    def test_clear_archives_open_tasks(self):
+        self.h.coordinator.run_cycle("整理报表", "oc_test")
+        self.h.coordinator.handle_message(msg("/清空", event_id="evt-clear"))
+        self.assertIn("已清空", self.h.transport.texts()[-1])
+        self.assertEqual(self.h.store.list_tasks(statuses=[STATUS_DISPATCHED, STATUS_AWAITING]), [])
 
     def test_paused_ignores_work(self):
         self.h.coordinator.handle_message(msg("/暂停"))
@@ -208,7 +216,9 @@ class ReportFlowTest(unittest.TestCase):
     def test_done(self):
         self.h.coordinator.handle_message(msg(f"/done {self.task.id}", event_id="evt-d"))
         self.assertEqual(self.h.store.get_task(self.task.id).status, STATUS_DONE)
-        self.assertIn("已完成", self.h.transport.texts()[-1])
+        text = self.h.transport.texts()[-1]
+        self.assertIn("已关闭", text)
+        self.assertIn("reopen", text)
 
     def test_ack(self):
         self.h.coordinator.handle_message(msg(f"/ack {self.task.id}", event_id="evt-a"))
@@ -247,6 +257,17 @@ class SweepTest(unittest.TestCase):
         self.h.advance(hours=5)
         third = self.h.coordinator.sweep()
         self.assertTrue(any(self.task.id in a for a in third))
+
+    def test_stale_task_nudges_assignee_then_escalates(self):
+        # 截止还早、但 8 小时没动静：先催执行人，催两次才升级 owner
+        task = next(t for t in self.h.store.list_tasks() if t.status == STATUS_DISPATCHED)
+        self.h.advance(hours=9)
+        self.assertTrue(any("跟进提醒" in a for a in self.h.coordinator.sweep()))
+        self.assertEqual(self.h.store.get_task(task.id).status, STATUS_DISPATCHED)
+        self.h.advance(hours=9)
+        self.h.coordinator.sweep()
+        self.h.advance(hours=9)
+        self.assertTrue(any("升级" in a for a in self.h.coordinator.sweep()))
 
     def test_approval_reminder_then_expire(self):
         approval = self.h.coordinator.run_cycle("更新报价单", "oc_test")

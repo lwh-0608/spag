@@ -24,6 +24,7 @@ from .models import (
     OPEN_STATUSES,
     STATUS_ACKED,
     STATUS_AWAITING,
+    STATUS_ARCHIVED,
     STATUS_BLOCKED,
     STATUS_DISPATCHED,
     STATUS_DONE,
@@ -151,7 +152,9 @@ class Coordinator:
     def _route(
         self, text: str, msg: IncomingMessage, in_group: bool, mentioned: bool, by_name: bool = False
     ) -> None:
-        if text.startswith(("/完成", "/done")):
+        if text.startswith(("/重开", "/reopen")):
+            self._reopen(msg, text)
+        elif text.startswith(("/完成", "/done")):
             self._finish(msg, text)
         elif text.startswith(("/领取", "/ack")):
             self._ack(msg, text)
@@ -172,6 +175,8 @@ class Coordinator:
                 self.transport.send_text(msg.chat_id, dispatcher.render_status(self.cfg, tasks))
         elif text.startswith(("/今日计划", "/today")):
             self.daily_plan(msg.chat_id, source=msg.message_id)
+        elif text.startswith(("/清空", "/clear")):
+            self._archive_all(msg)
         elif text.startswith(("/暂停", "/pause")):
             self.store.set_meta("paused", "1")
             self.transport.send_text(msg.chat_id, "已暂停自动巡检与定时计划；发 `/恢复` 继续。")
@@ -224,6 +229,7 @@ class Coordinator:
         )
         draft = self.planner.plan(ctx)
         result = self._materialize(draft, goal, now, source)
+        self._rebalance_owner_reviews(result.tasks)
         self.store.save_cycle(result.cycle_id, goal, result.planner, len(result.tasks))
 
         # 先落库，再决定谁能自动派发：任何一步失败，任务都还在，不会凭空消失
@@ -232,7 +238,7 @@ class Coordinator:
 
         for task in result.needs_owner:
             task.status = STATUS_AWAITING
-            task.touch()
+            task.touch(self.clock())
             self.store.save_task(task)
 
         if result.auto:
@@ -240,7 +246,7 @@ class Coordinator:
             for task in result.auto:
                 if task.id in sent:
                     task.status = STATUS_DISPATCHED
-                    task.touch()
+                    task.touch(self.clock())
                     self.store.save_task(task)
 
         if result.needs_owner:
@@ -299,6 +305,35 @@ class Coordinator:
             warnings=draft.warnings,
         )
 
+    def _owner_key(self) -> str:
+        for m in self.cfg.members:
+            if m.open_id and m.open_id == self.cfg.policy.owner_open_id:
+                return m.key
+        return ""
+
+    def _rebalance_owner_reviews(self, tasks: List[Task]) -> None:
+        """验收/复核不压给 owner：改派给机器人，结论直接回群。
+
+        用户的原话是「单次交付核验还是给我、审查还是给我」——那不是统筹，
+        是把活又推回来。这里把 review/report 类从 owner 手里拿走。
+        """
+
+        owner = self._owner_key()
+        if not owner:
+            return
+        bots = list(self.cfg.bots)
+        if not bots:
+            return
+        for task in tasks:
+            if task.assignee != owner or task.kind not in ("review", "report"):
+                continue
+            best = max(
+                bots,
+                key=lambda b: sum(1 for cap in b.capabilities if cap in task.title + task.detail),
+            )
+            task.assignee = best.key
+            task.detail = (task.detail + f"\n（原指派给 owner 的复核，改由 {best.name} 执行，结论直接回群）").strip()
+
     def _open_approval(self, result: PlanResult, chat_id: str) -> Approval:
         date_key = self.clock().strftime("%Y%m%d")
         now = self.clock()
@@ -347,7 +382,7 @@ class Coordinator:
                 continue
             if approve:
                 task.status = STATUS_QUEUED
-                task.touch()
+                task.touch(self.clock())
                 self.store.save_task(task)
                 if dispatcher.dispatch_task(self.transport, self.cfg, task, approval.chat_id):
                     task.status = STATUS_DISPATCHED
@@ -355,7 +390,7 @@ class Coordinator:
                     task.status = STATUS_BLOCKED
             else:
                 task.status = STATUS_REJECTED
-            task.touch()
+            task.touch(self.clock())
             self.store.save_task(task)
             handled.append(task)
 
@@ -407,7 +442,7 @@ class Coordinator:
         if not task.approval_id:
             # 没有卡片流程的历史任务：直接改状态
             task.status = STATUS_DISPATCHED if approve else STATUS_REJECTED
-            task.touch()
+            task.touch(self.clock())
             self.store.save_task(task)
             self.transport.send_text(msg.chat_id, f"{task.id} 已{'派发' if approve else '驳回'}。")
             return
@@ -449,17 +484,31 @@ class Coordinator:
         if not task:
             return
         task.status = STATUS_DONE
-        task.touch()
+        task.touch(self.clock())
         self.store.save_task(task)
         who = dispatcher.display_name(self.cfg, task.assignee)
-        self.transport.send_text(msg.chat_id, f"✅ {task.id} 已完成（{who}）：{task.title}")
+        # 验收由协调机器人自己收口，不再让 owner 再验一遍
+        self.transport.send_text(
+            msg.chat_id,
+            f"✅ {task.id} 已关闭（{who}）：{task.title}\n"
+            f"验收口径：{task.acceptance or '按回报关闭'}；不认可回 `/reopen {task.id}` 重开。",
+        )
+
+    def _reopen(self, msg: IncomingMessage, text: str) -> None:
+        task = self._task_arg(msg, text)
+        if not task:
+            return
+        task.status = STATUS_DISPATCHED
+        task.touch(self.clock())
+        self.store.save_task(task)
+        self.transport.send_text(msg.chat_id, f"↩️ {task.id} 已重开，继续跟进。")
 
     def _ack(self, msg: IncomingMessage, text: str) -> None:
         task = self._task_arg(msg, text)
         if not task:
             return
         task.status = STATUS_ACKED
-        task.touch()
+        task.touch(self.clock())
         self.store.save_task(task)
         self.transport.send_text(msg.chat_id, f"👌 {task.id} 已认领，截止 {task.due or '未定'}")
 
@@ -470,7 +519,7 @@ class Coordinator:
         reason = re.sub(r"^/(阻塞|block)\s*T-\d{4}-\d{2}\s*", "", text).strip() or "未说明原因"
         task.status = STATUS_BLOCKED
         task.detail = (task.detail + f"\n[阻塞] {reason}").strip()
-        task.touch()
+        task.touch(self.clock())
         self.store.save_task(task)
         mention = dispatcher.mention_for(self.cfg, task.assignee)
         self.transport.send_text(
@@ -478,6 +527,22 @@ class Coordinator:
             f"⚠️ {task.id} 卡住了：{reason}\n"
             + (f"{mention.render()} " if mention else "")
             + f"需要 {self.cfg.owner_name} 决定的话我会发授权卡片。",
+        )
+
+    def _archive_all(self, msg: IncomingMessage) -> None:
+        """清空在手任务：全部转归档，不动历史记录。
+
+        用户要「全清」时得有个他能自己按的按钮，而不是只能找我删库。
+        """
+
+        tasks = self._open_tasks()
+        for task in tasks:
+            task.status = STATUS_ARCHIVED
+            task.touch(self.clock())
+            self.store.save_task(task)
+        self.transport.send_text(
+            msg.chat_id,
+            f"🧹 已清空 {len(tasks)} 条在手任务（转归档，历史可查）。发 `/计划 <目标>` 重新开始。",
         )
 
     # ------------------------------------------------------------------
@@ -542,6 +607,40 @@ class Coordinator:
             )
             actions.append(f"逾期提醒 {task.id}")
 
+        # 卡住的活：催执行人，不催 owner；催两次仍无动静才升级一次
+        stale_hours = 8
+        for task in self._open_tasks():
+            if task.status not in (STATUS_DISPATCHED, STATUS_ACKED):
+                continue
+            updated = _parse_dt(task.updated_at)
+            if not updated or (now - updated) < timedelta(hours=stale_hours):
+                continue
+            due = _parse_dt(task.due)
+            if due and due <= now:
+                continue  # 逾期由下面的逾期提醒负责，别重复催
+            key = f"nudge:{task.id}"
+            count = int(self.store.get_meta(key, "0") or 0)
+            if count < 2:
+                self.store.set_meta(key, str(count + 1))
+                self.store.set_meta(f"nudge_at:{task.id}", iso(now) or "")
+                mention = dispatcher.mention_for(self.cfg, task.assignee)
+                self.transport.send_text(
+                    chat_id,
+                    f"👀 {task.id} 还挂着（截止 {dispatcher.fmt_due(task.due)}）：{task.title}\n"
+                    + (mention.render() if mention else task.assignee)
+                    + f" 进展如何？做完 /done {task.id}，卡住 /block {task.id} 原因。",
+                )
+                task.touch(self.clock())  # 重置计时：下一轮 8 小时后再催
+                self.store.save_task(task)
+                actions.append(f"跟进提醒 {task.id}")
+            elif not self.store.get_meta(f"escalated:{task.id}"):
+                self.store.set_meta(f"escalated:{task.id}", "1")
+                self.transport.send_text(
+                    chat_id,
+                    f"⚠️ {task.id} 催了两次仍没进展，需要你定：继续等、换人、还是砍掉？",
+                )
+                actions.append(f"升级 {task.id}")
+
         for ap in self.store.pending_approvals():
             created = _parse_dt(ap.created_at)
             if not created:
@@ -569,7 +668,7 @@ class Coordinator:
                     task = self.store.get_task(tid)
                     if task and task.status == STATUS_AWAITING:
                         task.status = STATUS_EXPIRED
-                        task.touch()
+                        task.touch(self.clock())
                         self.store.save_task(task)
                 self.transport.send_text(ap.chat_id, f"⌛ {ap.id} 超时未批，相关任务已转「过期」，需要重新发起计划。")
                 actions.append(f"授权过期 {ap.id}")

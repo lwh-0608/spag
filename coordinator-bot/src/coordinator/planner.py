@@ -61,6 +61,18 @@ GOAL_CUES = (
 )
 
 
+# 问句与抱怨不是派活。用户问「怎么用」「收到了吗」「不理解」时不建任务，
+# 否则每句抱怨都会被拆成任务再派回给他。
+QUESTION_MARKERS = (
+    "吗", "？", "?", "怎么", "为什么", "如何", "什么", "不理解", "不清楚", "不懂",
+    "没有回复", "没反应", "有没有",
+)
+
+
+def is_question(text: str) -> bool:
+    return any(m in text for m in QUESTION_MARKERS)
+
+
 def looks_like_goal(text: str) -> bool:
     """自由文本是不是一个「要机器人去安排的事」。
 
@@ -70,6 +82,8 @@ def looks_like_goal(text: str) -> bool:
 
     t = text.strip()
     if len(t) < 4:
+        return False
+    if is_question(t) and not t.startswith(("/计划", "/plan", "帮")):
         return False
     if any(cue in t for cue in GOAL_CUES):
         return True
@@ -329,6 +343,9 @@ SYSTEM_PROMPT = """你是企业协作群的计划调度助手。根据目标、�
 6. 分配时兼顾：技能匹配 > 在手负载轻；机器人适合抓取/推送/汇总/定时类工作。
 7. 涉及对外、花钱、权限、上线这类事项照常写出来，但不要自己决定要不要做——
    授权由系统判断。
+8. 不要给 owner 安排「验收/评审/复核/确认结果」类任务：验收由协调机器人自动完成，
+   只有真正的决策（要不要做、选哪个方案、批不批预算）才写给他。
+9. 每步的 acceptance 要写清「交付什么就算完成」，不要写「交给我确认」。
 """
 
 
