@@ -19,7 +19,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
 from . import dispatcher, policy
-from .config import Config
+from .config import Bot, Config
 from .models import (
     OPEN_STATUSES,
     STATUS_ACKED,
@@ -51,8 +51,10 @@ AT_RE = re.compile(r"<at[^>]*>.*?</at>|@_user_\d+|@_all", re.S)
 HELP = (
     "我是值班秘书：记录、巡检、催办、授权卡；拆解与分工归总组长。\n"
     "我能做这些：\n"
-    "· `@我 帮 <一句话目标>` 或 `/计划 <目标>`：拆任务并派给人/机器人\n"
+    "· `@我 帮 <一句话目标>` 或 `/计划 <目标>`：转给总组长拆解与分工\n"
+    "· `/岗位`：看群成员岗位名册与派发方式\n"
     "· `/状态`：看在手任务与会话负载\n"
+    "· `/改派 T-xxx 岗位key`：把没做完的任务改派给别的岗位（仅 CEO / 总组长）\n"
     "· `/授权`：看等待你批准的决策\n"
     "· `/批准 T-xxx` `/驳回 T-xxx 原因`：处理决策\n"
     "· `/ack T-xxx` `/done T-xxx` `/block T-xxx 原因`：任务回报\n"
@@ -174,6 +176,10 @@ class Coordinator:
             self._owner_decision(msg, text, approve=False)
         elif text.startswith(("/授权", "/pending")):
             self._list_pending(msg)
+        elif text.startswith(("/岗位", "/roster")):
+            self.transport.send_text(msg.chat_id, dispatcher.render_roster(self.cfg))
+        elif text.startswith(("/改派", "/reassign")):
+            self._reassign(msg, text)
         elif text.startswith(("/状态", "/status")):
             all_mode = "全部" in text or "all" in text.lower()
             tasks = self._open_tasks()
@@ -391,7 +397,7 @@ class Coordinator:
         owner = self._owner_key()
         if not owner:
             return
-        bots = list(self.cfg.bots)
+        bots = [b for b in self.cfg.bots if b.assignable()]
         if not bots:
             return
         for task in tasks:
@@ -534,6 +540,79 @@ class Coordinator:
     # ------------------------------------------------------------------
     # 任务回报
     # ------------------------------------------------------------------
+
+    def _reassign(self, msg: IncomingMessage, text: str) -> None:
+        """把没做完的任务改派给别的岗位。
+
+        岗位调整后，旧任务常留在原负责人名下挂着；这条命令让 CEO / 总组长
+        一句话完成「换人」，并重新走派发与回执流程。
+        """
+
+        m = re.search(r"(T-\d{4}-\d{2})", text)
+        if not m:
+            self.transport.send_text(
+                msg.chat_id, "带上任务号，例如：`/改派 T-1203-58 employee1`"
+            )
+            return
+        task = self.store.get_task(m.group(1))
+        if not task:
+            self.transport.send_text(msg.chat_id, f"找不到 {m.group(1)}")
+            return
+
+        lead = self.cfg.bot(self.cfg.lead_key) if self.cfg.lead_key else None
+        allowed = {self.cfg.policy.owner_open_id}
+        if lead and lead.open_id:
+            allowed.add(lead.open_id)
+        if msg.sender_open_id and msg.sender_open_id not in allowed:
+            self.transport.send_text(msg.chat_id, "改派只接受 CEO 或总组长操作。")
+            return
+
+        if task.status in (STATUS_DONE, STATUS_ARCHIVED, STATUS_EXPIRED):
+            self.transport.send_text(msg.chat_id, f"{task.id} 已结束（{task.status}），不用改派。")
+            return
+        if task.status == STATUS_AWAITING:
+            self.transport.send_text(msg.chat_id, f"{task.id} 还在等你授权，先批准或驳回再改派。")
+            return
+
+        key = text[m.end():].strip().split()[0] if text[m.end():].strip() else ""
+        target = self.cfg.member(key) or self.cfg.bot(key)
+        if target is None:
+            keys = "、".join(self.cfg.roster())
+            self.transport.send_text(msg.chat_id, f"名册里没有「{key}」。可选：{keys}")
+            return
+        if isinstance(target, Bot) and not target.assignable():
+            if target.ack_mode == "channel":
+                reason = f"{target.name} 是只发不收的通知通道，不接任务；请改派给执行位。"
+            else:
+                reason = (
+                    f"{target.name} 不接自动派发（没有任务回执协议）：请人工/系统转交，"
+                    "系统不计入「未接单」。"
+                )
+            self.transport.send_text(msg.chat_id, reason)
+            return
+
+        task.assignee = target.key
+        task.status = STATUS_QUEUED
+        task.detail = re.sub(r"\n?\[未接单\][^\n]*", "", task.detail).strip()
+        task.touch(self.clock())
+        for prefix in ("ack_nudge:", "ack_escalated:", "nudge:", "escalated:"):
+            self.store.set_meta(prefix + task.id, "" if prefix.endswith("escalated:") else "0")
+        self.store.save_task(task)
+
+        sent = dispatcher.dispatch_task(self.transport, self.cfg, task, msg.chat_id)
+        task.status = STATUS_DISPATCHED if sent else STATUS_BLOCKED
+        task.touch(self.clock())
+        self.store.save_task(task)
+
+        role = target.role if isinstance(target, Bot) and target.role else "、".join(
+            getattr(target, "roles", []) or []
+        )
+        self.transport.send_text(
+            msg.chat_id,
+            f"已改派 {task.id} → {target.name}"
+            + (f"（{role}）" if role else "")
+            + ("" if sent else "；派发失败，已标阻塞"),
+        )
 
     def _task_arg(self, msg: IncomingMessage, text: str) -> Optional[Task]:
         m = re.search(r"(T-\d{4}-\d{2})", text)
@@ -682,8 +761,10 @@ class Coordinator:
         for task in self._open_tasks():
             if task.status != STATUS_DISPATCHED:
                 continue
-            if self.cfg.member(task.assignee) is not None:
-                continue  # 人不需要 15 分钟内回执，走后面的 8 小时跟进
+            target_bot = self.cfg.bot(task.assignee)
+            if target_bot is None or target_bot.ack_mode != "ack":
+                # 人不需要 15 分钟回执；工单机器人按「已接单」回执；人工转交位没有通道。
+                continue
             sent_at = _parse_dt(task.updated_at)
             if not sent_at or (now - sent_at) < ack_limit:
                 continue

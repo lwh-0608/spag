@@ -117,5 +117,65 @@ class ValidateTest(unittest.TestCase):
         cfg.validate()
 
 
+
+
+class BotRoleTest(unittest.TestCase):
+    def test_role_and_ack_mode_parsed(self):
+        data = dict(
+            BASE,
+            bots=[
+                {
+                    "key": "lead",
+                    "name": "总组长",
+                    "open_id": "ou_lead",
+                    "role": "总组长",
+                    "ack_mode": "ticket",
+                    "capabilities": ["拆解"],
+                }
+            ],
+        )
+        cfg = load_from(data, env={"COORDINATOR_APP_SECRET": "s"})
+        bot = cfg.bot("lead")
+        self.assertEqual(bot.role, "总组长")
+        self.assertEqual(bot.ack_mode, "ticket")
+        self.assertTrue(bot.assignable())
+
+    def test_manual_bot_needs_no_transport(self):
+        data = dict(
+            BASE,
+            bots=[{"key": "pojia", "name": "破甲机器人", "ack_mode": "manual"}],
+        )
+        cfg = load_from(data, env={"COORDINATOR_APP_SECRET": "s"})
+        cfg.validate()  # 人工转交位没有自动通道也能通过
+        self.assertFalse(cfg.bot("pojia").assignable())
+
+
+    def test_channel_bot_needs_no_transport(self):
+        data = dict(
+            BASE,
+            bots=[{"key": "push", "name": "发信通道", "ack_mode": "channel"}],
+        )
+        cfg = load_from(data, env={"COORDINATOR_APP_SECRET": "s"})
+        cfg.validate()
+        self.assertFalse(cfg.bot("push").assignable())
+
+    def test_invalid_ack_mode_rejected(self):
+        data = dict(
+            BASE,
+            bots=[
+                {
+                    "key": "odd",
+                    "name": "怪机器人",
+                    "open_id": "ou_odd",
+                    "ack_mode": "telepathy",
+                }
+            ],
+        )
+        cfg = load_from(data, env={"COORDINATOR_APP_SECRET": "s"})
+        with self.assertRaises(ConfigError) as ctx:
+            cfg.validate()
+        self.assertIn("ack_mode", str(ctx.exception))
+
+
 if __name__ == "__main__":
     unittest.main()

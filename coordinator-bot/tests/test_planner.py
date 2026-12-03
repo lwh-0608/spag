@@ -6,7 +6,7 @@ import unittest
 
 from support import FIXED_NOW, make_config
 
-from coordinator.config import Config
+from coordinator.config import Bot, Config
 from coordinator.planner import (
     LLMPlanner,
     PlanContext,
@@ -93,6 +93,25 @@ class RulePlannerTest(unittest.TestCase):
         draft = RulePlanner().plan(ctx("下周办一场英语角活动"))
         self.assertTrue(any("场地" in t["title"] or "报名" in t["title"] for t in draft.tasks))
 
+
+    def test_manual_bot_never_auto_assigned(self):
+        cfg = make_config()
+        cfg.bots.append(
+            Bot(
+                key="pojia",
+                name="破甲机器人",
+                open_id="ou_pojia",
+                ack_mode="manual",
+                capabilities=["海报", "社媒客服", "图片"],
+            )
+        )
+        context = PlanContext(
+            goal="设计活动海报", now=FIXED_NOW, members=cfg.members, bots=cfg.bots
+        )
+        draft = RulePlanner().plan(context)
+        self.assertTrue(draft.tasks)
+        self.assertNotIn("pojia", [t["assignee"] for t in draft.tasks])
+
     def test_short_chat_is_not_a_goal(self):
         from coordinator.planner import looks_like_goal
         self.assertFalse(looks_like_goal("我发了任务给他"))
@@ -126,6 +145,19 @@ class CoerceTaskTest(unittest.TestCase):
         ok, _, why = coerce_task({"title": "做点事", "assignee": "ghost"}, ctx("x"))
         self.assertFalse(ok)
         self.assertIn("ghost", why)
+
+
+    def test_manual_bot_assignee_rejected(self):
+        cfg = make_config()
+        cfg.bots.append(
+            Bot(key="pojia", name="破甲机器人", open_id="ou_pojia", ack_mode="manual")
+        )
+        context = PlanContext(
+            goal="x", now=FIXED_NOW, members=cfg.members, bots=cfg.bots
+        )
+        ok, _, why = coerce_task({"title": "做点事", "assignee": "pojia"}, context)
+        self.assertFalse(ok)
+        self.assertIn("人工转交", why)
 
     def test_bad_kind_rejected(self):
         ok, _, why = coerce_task({"title": "做点事", "assignee": "amy", "kind": "hack"}, ctx("x"))

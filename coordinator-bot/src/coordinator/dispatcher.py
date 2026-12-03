@@ -55,10 +55,19 @@ def fmt_due(due: Optional[str]) -> str:
 def render_assignment(cfg: Config, task: Task) -> str:
     who = display_name(cfg, task.assignee)
     mention = mention_for(cfg, task.assignee)
+    target = resolve_target(cfg, task.assignee)
+    role = ""
+    if isinstance(target, Bot):
+        role = target.role
+    elif isinstance(target, Member):
+        role = "、".join(target.roles)
     head = f"【任务 {task.id}】{task.priority} · 约 {task.est_hours:g}h · 截止 {fmt_due(task.due)}"
     lines = [
         head,
-        (mention.render() if mention else f"@{who}") + " 请查收：" + task.title,
+        (mention.render() if mention else f"@{who}")
+        + (f"（{role}）" if role else "")
+        + " 请查收："
+        + task.title,
     ]
     if task.detail:
         lines.append("详情：" + task.detail)
@@ -66,9 +75,18 @@ def render_assignment(cfg: Config, task: Task) -> str:
         lines.append("验收：" + task.acceptance)
     if task.approval_id:
         lines.append("授权已通过（" + task.approval_id + "）")
-    lines.append(
-        f"回报：/ack {task.id} 领取 · /done {task.id} 完成 · /block {task.id} 原因"
-    )
+    if isinstance(target, Bot) and target.ack_mode == "ticket":
+        lines.append(
+            f"回执：回复「已接单 <工单号>」；完成回 /done {task.id}，卡住回 /block {task.id} 原因"
+        )
+    elif isinstance(target, Bot) and target.ack_mode == "manual":
+        lines.append("派发方式：人工转交（无自动通道，不计「未接单」）")
+    elif isinstance(target, Bot) and target.ack_mode == "channel":
+        lines.append("派发方式：只发不收的通知通道，不接任务")
+    else:
+        lines.append(
+            f"回报：/ack {task.id} 领取 · /done {task.id} 完成 · /block {task.id} 原因"
+        )
     return "\n".join(lines)
 
 
@@ -121,7 +139,15 @@ def render_status(cfg: Config, tasks: List[Task], limit: Optional[int] = STATUS_
     per_person = STATUS_PER_PERSON if limit else len(tasks)
     for key, items in by_assignee.items():
         hours = sum(t.est_hours for t in items)
-        lines.append(f"【{display_name(cfg, key)}】{len(items)} 项 / {hours:g}h")
+        target = resolve_target(cfg, key)
+        role = ""
+        if isinstance(target, Bot):
+            role = target.role
+        elif isinstance(target, Member):
+            role = "、".join(target.roles)
+        lines.append(
+            f"【{display_name(cfg, key)}{(' · ' + role) if role else ''}】{len(items)} 项 / {hours:g}h"
+        )
         for t in items[:per_person]:
             if limit and shown >= limit:
                 lines.append(f"…还有 {len(tasks) - shown} 项（发 `/状态 全部` 看完整）")
@@ -159,7 +185,15 @@ def render_status(cfg: Config, tasks: List[Task], limit: Optional[int] = STATUS_
     per_person = STATUS_PER_PERSON if limit else len(tasks)
     for key, items in by_assignee.items():
         hours = sum(t.est_hours for t in items)
-        lines.append(f"【{display_name(cfg, key)}】{len(items)} 项 / {hours:g}h")
+        target = resolve_target(cfg, key)
+        role = ""
+        if isinstance(target, Bot):
+            role = target.role
+        elif isinstance(target, Member):
+            role = "、".join(target.roles)
+        lines.append(
+            f"【{display_name(cfg, key)}{(' · ' + role) if role else ''}】{len(items)} 项 / {hours:g}h"
+        )
         for t in items[:per_person]:
             if limit and shown >= limit:
                 lines.append(f"…还有 {len(tasks) - shown} 项（发 `/状态 全部` 看完整）")
@@ -168,6 +202,43 @@ def render_status(cfg: Config, tasks: List[Task], limit: Optional[int] = STATUS_
             shown += 1
         if limit and len(items) > STATUS_PER_PERSON:
             lines.append(f"　…另有 {len(items) - STATUS_PER_PERSON} 项")
+    return "\n".join(lines)
+
+
+# --------------------------------------------------------------------------
+# 岗位名册
+# --------------------------------------------------------------------------
+
+ACK_MODE_LABEL = {
+    "ack": "自动派发 · 需 /ack",
+    "ticket": "自动派发 · 工单回执",
+    "manual": "人工/系统转交 · 不自动派发",
+    "channel": "只发不收 · 不接任务",
+}
+
+
+def render_roster(cfg: Config) -> str:
+    """把配置里的名册渲染成群内可读的岗位表。
+
+    名册是派发的唯一事实来源；岗位、接单方式与能力都从这里读，
+    避免「群里说的岗位」和「实际派发规则」两套。
+    """
+
+    lines = ["群岗位名册（拍板 / 执行 / 记录）", ""]
+    lines.append("· 协调机器人（值班秘书 · 任务台账）：记录、派发、巡检、催办、授权卡、话题回复转贴；不拆解、不拍板")
+    for m in cfg.members:
+        roles = "、".join(m.roles) or "成员"
+        skills = "、".join(m.skills) or "-"
+        lines.append(f"· {m.name}（{roles}）：技能 {skills}；拍板与授权")
+    for b in cfg.bots:
+        mode = ACK_MODE_LABEL.get(b.ack_mode, b.ack_mode)
+        caps = "、".join(b.capabilities) or "-"
+        lines.append(f"· {b.name}（{b.role or '未定岗'}）：{mode}；能力 {caps}")
+    lines.append("")
+    lines.append(
+        "规则：拍板只归 CEO；拆解与定岗归总组长；台账只记录与催办；"
+        "人工/系统转交位与只发通道不计「未接单」。"
+    )
     return "\n".join(lines)
 
 
@@ -313,6 +384,9 @@ def dispatch_task(transport: Transport, cfg: Config, task: Task, chat_id: str) -
         return False
 
     if isinstance(target, Bot):
+        if not target.assignable():
+            # 人工转交位没有自动通道：派出去只会制造「已派未确认」的假象
+            return False
         kind = target.transport_kind()
         if kind == "mention":
             # 别的机器人未必看得到话题里的消息，所以下发走群平铺

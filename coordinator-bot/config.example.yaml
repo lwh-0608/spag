@@ -36,11 +36,29 @@ members:
 #   open_id      → 自建应用机器人，群里 @ 它下发
 #   dispatch_url → 我们自己的机器人，POST 任务 JSON（可加 HMAC 签名）
 #   webhook_url  → 群自定义机器人，直接以它的身份发消息
+#
+# role     岗位名（/岗位 与任务消息里显示）。
+# ack_mode 接单方式，决定巡检怎么催：
+#   ack     要求回 /ack，15 分钟没回重发，两次不接转「阻塞」并升级 owner；
+#   ticket  工单制机器人，回「已接单 <工单号>」即可，不做分钟级催办；
+#   manual  没有自动通道（无应用 ID / 服务不在线），只能人工转交，
+#           不进入自动派发，也不计入「未接单」；
+#   channel 只发不收的发信/通知通道（webhook、告警推送），不接任务。
 bots:
   - key: BOT_KEY
     name: BOT_NAME
     open_id: BOT_OPEN_ID
+    role: 岗位名
+    ack_mode: ack
     capabilities: [抓取, 报表, 推送]
+  - key: MANUAL_BOT_KEY
+    name: MANUAL_BOT_NAME
+    ack_mode: manual        # 人工转交位：可以没有 open_id / webhook
+    capabilities: [对外创新]
+  - key: CHANNEL_BOT_KEY
+    name: CHANNEL_BOT_NAME
+    ack_mode: channel       # 只发不收：只用来推送，不接任务
+    capabilities: [通知, 告警]
 
 policy:
   owner_open_id: OWNER_OPEN_ID

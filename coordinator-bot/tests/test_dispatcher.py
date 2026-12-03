@@ -8,6 +8,7 @@ import unittest
 from support import make_config
 
 from coordinator import dispatcher
+from coordinator.config import Bot
 from coordinator.models import Task
 from coordinator.transport import DryRunTransport
 
@@ -49,6 +50,39 @@ class RenderTest(unittest.TestCase):
         self.assertIn("Amy", text)
         self.assertIn("Bob", text)
         self.assertIn("2 项", text)
+
+
+    def test_ticket_bot_assignment_uses_ticket_receipt(self):
+        self.cfg.bots.append(
+            Bot(
+                key="lead",
+                name="总组长",
+                open_id="ou_lead",
+                role="总组长 / 参谋长",
+                ack_mode="ticket",
+            )
+        )
+        text = dispatcher.render_assignment(self.cfg, task(assignee="lead"))
+        self.assertIn("总组长 / 参谋长", text)
+        self.assertIn("已接单", text)
+        self.assertNotIn("/ack", text)
+
+    def test_roster_lists_roles_and_manual_mode(self):
+        self.cfg.bots.append(
+            Bot(
+                key="pojia",
+                name="破甲机器人",
+                open_id="ou_pojia",
+                role="社媒客服",
+                ack_mode="manual",
+                capabilities=["社媒客服"],
+            )
+        )
+        text = dispatcher.render_roster(self.cfg)
+        self.assertIn("值班秘书", text)
+        self.assertIn("设计", text)
+        self.assertIn("人工/系统转交", text)
+        self.assertIn("拍板只归 CEO", text)
 
     def test_status_is_capped(self):
         many = [task(id=f"T-1203-{i:02d}", title=f"第{i}件事") for i in range(1, 13)]

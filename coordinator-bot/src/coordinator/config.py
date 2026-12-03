@@ -49,6 +49,14 @@ class Bot:
     - `open_id`：自建应用机器人，用 @ 提及下发任务；
     - `dispatch_url`：我们自己的机器人，POST 任务 JSON（HMAC 签名）；
     - `webhook_url`：群自定义机器人，直接以它自己的身份发消息。
+
+    `role` 是岗位名（写进 /岗位 与任务消息）；`ack_mode` 决定怎么确认接单：
+    - `ack`：要求回 `/ack T-xxx`，超时重发两次后转阻塞；
+    - `ticket`：工单制机器人，回「已接单 <工单号>」即可，不做 15 分钟催办；
+    - `manual`：人工/系统转交位（没有 /ack 或工单回执协议），不进入自动派发，
+      也不计入「未接单」；
+    - `channel`：只发不收的发信/通知通道（webhook、告警推送），不接任务，
+      不进入自动派发，也不计入「未接单」。
     """
 
     key: str
@@ -58,6 +66,8 @@ class Bot:
     dispatch_url: str = ""
     webhook_url: str = ""
     capabilities: List[str] = field(default_factory=list)
+    role: str = ""
+    ack_mode: str = "ack"
 
     def transport_kind(self) -> str:
         if self.open_id:
@@ -67,6 +77,11 @@ class Bot:
         if self.webhook_url:
             return "webhook"
         return "none"
+
+    def assignable(self) -> bool:
+        """能不能被自动派活：人工转交位与只发通道只登记、不派发。"""
+
+        return self.ack_mode in ("ack", "ticket")
 
 
 @dataclass
@@ -182,6 +197,12 @@ class Config:
             if not m.open_id and not self.dry_run:
                 problems.append(f"member {m.key} 缺 open_id，无法 @ 提及")
         for b in self.bots:
+            if b.ack_mode not in ACK_MODES:
+                problems.append(
+                    f"bot {b.key} 的 ack_mode「{b.ack_mode}」不合法，只能是 {sorted(ACK_MODES)}"
+                )
+            if b.ack_mode in ("manual", "channel"):
+                continue  # 人工转交位 / 只发通道不需要自动接单能力
             if b.transport_kind() == "none":
                 problems.append(
                     f"bot {b.key} 没有 open_id / dispatch_url / webhook_url，无法被驱动"
@@ -191,6 +212,7 @@ class Config:
 
 
 TRUE_WORDS = {"1", "true", "yes", "y", "on"}
+ACK_MODES = {"ack", "ticket", "manual", "channel"}
 
 
 def _as_bool(value: Any) -> bool:
@@ -273,6 +295,8 @@ def load_config(path: Optional[str] = None, env: Optional[Dict[str, str]] = None
                 dispatch_url=str(b.get("dispatch_url") or ""),
                 webhook_url=str(b.get("webhook_url") or ""),
                 capabilities=[str(c) for c in (b.get("capabilities") or [])],
+                role=str(b.get("role") or ""),
+                ack_mode=str(b.get("ack_mode") or "ack"),
             )
             for b in (raw.get("bots") or [])
         ],

@@ -207,15 +207,37 @@ class LarkRuntime:
             in_thread = bool(
                 getattr(message, "thread_id", "") or getattr(message, "parent_id", "")
             )
-            if bot and in_thread:
-                body = message.content or ""
-                try:
-                    payload = json.loads(body)
-                    text = payload.get("text") or _flatten_post(body)
-                except json.JSONDecodeError:
-                    text = body
-                if text:
-                    self.coordinator.relay_thread_reply(bot.key, text, message.chat_id or "")
+            body = message.content or ""
+            try:
+                payload = json.loads(body)
+                text = payload.get("text") or _flatten_post(body)
+            except json.JSONDecodeError:
+                text = body
+            if bot and in_thread and text:
+                self.coordinator.relay_thread_reply(bot.key, text, message.chat_id or "")
+            # 总组长可以给台账下命令（/岗位 /状态 /改派），但只认斜杠命令，
+            # 不把它的自然语言当目标——避免两个机器人互相派活形成回环。
+            command = text.strip()
+            if command.startswith("协调机器人"):
+                command = command[len("协调机器人"):].strip()
+            if bot and bot.key == self.cfg.lead_key and command.startswith("/"):
+                mentions = [
+                    m.id.open_id for m in (message.mentions or []) if m and m.id and m.id.open_id
+                ]
+                self._pool.submit(
+                    self._safe_handle,
+                    IncomingMessage(
+                        event_id=getattr(data, "event_id", "") or message.message_id,
+                        message_id=message.message_id or "",
+                        chat_id=message.chat_id or "",
+                        chat_type=message.chat_type or "group",
+                        sender_open_id=sender_open_id,
+                        text=text,
+                        mentions=mentions,
+                        thread_id=getattr(message, "thread_id", "") or "",
+                        root_id=getattr(message, "root_id", "") or "",
+                    ),
+                )
             return  # 机器人之间不互相触发，避免 @ 回环
         text = ""
         if message.message_type == "text":

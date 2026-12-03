@@ -7,8 +7,9 @@ from __future__ import annotations
 
 import unittest
 
-from support import Harness, make_config
+from support import FIXED_NOW, Harness, make_config
 
+from coordinator.config import Bot
 from coordinator.engine import IncomingMessage
 from coordinator.models import (
     STATUS_ACKED,
@@ -18,6 +19,8 @@ from coordinator.models import (
     STATUS_DONE,
     STATUS_EXPIRED,
     STATUS_REJECTED,
+    Task,
+    iso,
 )
 
 
@@ -396,6 +399,95 @@ class ScheduledTest(unittest.TestCase):
         text = self.h.transport.texts()[-1]
         self.assertIn("新建", text)
         self.assertIn("完成", text)
+
+
+class RoleDispatchTest(unittest.TestCase):
+    """岗位与派发规则：工单机器人不按分钟催、人工转交位不自动派、改派只认 CEO/总组长。"""
+
+    def setUp(self):
+        cfg = make_config()
+        cfg.lead_key = "lead"
+        cfg.bots.append(
+            Bot(
+                key="lead",
+                name="总组长",
+                open_id="ou_lead",
+                role="总组长",
+                ack_mode="ticket",
+                capabilities=["拆解", "方案"],
+            )
+        )
+        cfg.bots.append(
+            Bot(
+                key="pojia",
+                name="破甲机器人",
+                open_id="ou_pojia",
+                role="社媒客服",
+                ack_mode="manual",
+                capabilities=["社媒客服"],
+            )
+        )
+        self.h = Harness(cfg)
+
+    def tearDown(self):
+        self.h.close()
+
+    def _task(self, **kw):
+        base = dict(
+            id="T-1203-99",
+            title="生成社媒素材",
+            assignee="report-bot",
+            status=STATUS_BLOCKED,
+            created_at=iso(FIXED_NOW),
+            updated_at=iso(FIXED_NOW),
+        )
+        base.update(kw)
+        task = Task(**base)
+        self.h.store.save_task(task)
+        return task
+
+    def test_ticket_bot_is_not_ack_nudged(self):
+        task = self._task(assignee="lead", status=STATUS_DISPATCHED)
+        self.h.advance(minutes=16)
+        actions = self.h.coordinator.sweep()
+        self.assertFalse(any("重发未接单" in a for a in actions))
+        self.assertEqual(self.h.store.get_task(task.id).status, STATUS_DISPATCHED)
+
+    def test_owner_can_reassign_blocked_task(self):
+        task = self._task()
+        self.h.coordinator.handle_message(msg("/改派 T-1203-99 amy", event_id="evt-rs"))
+        updated = self.h.store.get_task(task.id)
+        self.assertEqual(updated.assignee, "amy")
+        self.assertEqual(updated.status, STATUS_DISPATCHED)
+        self.assertIn("已改派", self.h.transport.texts()[-1])
+
+
+    def test_reassign_clears_unacked_marker(self):
+        task = self._task(detail="做素材\n[未接单] 重发两次仍无 /ack。")
+        self.h.coordinator.handle_message(msg("/改派 T-1203-99 amy", event_id="evt-rs-clean"))
+        self.assertNotIn("[未接单]", self.h.store.get_task(task.id).detail)
+
+    def test_only_owner_or_lead_can_reassign(self):
+        task = self._task()
+        self.h.coordinator.handle_message(
+            msg("/改派 T-1203-99 amy", event_id="evt-rs-no", sender="ou_amy")
+        )
+        self.assertEqual(self.h.store.get_task(task.id).assignee, "report-bot")
+        self.assertIn("CEO 或总组长", self.h.transport.texts()[-1])
+
+    def test_reassign_to_manual_bot_is_refused(self):
+        task = self._task()
+        self.h.coordinator.handle_message(msg("/改派 T-1203-99 pojia", event_id="evt-rs-manual"))
+        self.assertEqual(self.h.store.get_task(task.id).assignee, "report-bot")
+        self.assertIn("不接自动派发", self.h.transport.texts()[-1])
+
+    def test_roster_command_renders_roles(self):
+        self.h.coordinator.handle_message(msg("/岗位", event_id="evt-roster"))
+        text = self.h.transport.texts()[-1]
+        self.assertIn("值班秘书", text)
+        self.assertIn("总组长", text)
+        self.assertIn("人工/系统转交", text)
+        self.assertIn("拍板只归 CEO", text)
 
 
 if __name__ == "__main__":

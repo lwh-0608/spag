@@ -251,10 +251,15 @@ def _match_template(text: str) -> Optional[list]:
 
 
 def _pick_assignee(text: str, est: float, ctx: PlanContext, load: Dict[str, float]) -> Optional[str]:
-    """技能/能力命中优先，其次看谁手头最轻；机器人命中能力词就给它。"""
+    """技能/能力命中优先，其次看谁手头最轻；机器人命中能力词就给它。
 
+    人工转交位与只发通道（manual / channel）不参与自动派发：它们没有回执能力，
+    派了也只是制造「已派未确认」的假象。
+    """
+
+    candidates = [b for b in ctx.bots if b.assignable()]
     best_bot = max(
-        ((_score_bot(text, b), b) for b in ctx.bots), default=(0.0, None), key=lambda x: x[0]
+        ((_score_bot(text, b), b) for b in candidates), default=(0.0, None), key=lambda x: x[0]
     )
     best_member = max(
         ((_score_member(text, m), m) for m in ctx.members),
@@ -399,8 +404,16 @@ class LLMPlanner(Planner):
                 f"在手:{ctx.load_hours(m.key):g}h 每日上限:{m.capacity_hours:g}h"
             )
         for b in ctx.bots:
+            mode = ""
+            if b.ack_mode == "manual":
+                mode = "【只能人工转交，不要指派】"
+            elif b.ack_mode == "channel":
+                mode = "【只发不收的通知通道，不要指派】"
+            elif b.ack_mode == "ticket":
+                mode = "【工单回执，不要求 /ack】"
             roster_lines.append(
-                f"- {b.key}（机器人）能力:{'/'.join(b.capabilities) or '-'} 在手:{ctx.load_hours(b.key):g}h"
+                f"- {b.key}（机器人）能力:{'/'.join(b.capabilities) or '-'} "
+                f"岗位:{b.role or '-'} 在手:{ctx.load_hours(b.key):g}h{mode}"
             )
         open_lines = [f"- {t.id} {t.title} → {t.assignee}（{t.priority}）" for t in ctx.open_tasks[:20]]
         user = (
@@ -490,6 +503,12 @@ def coerce_task(item: Any, ctx: PlanContext) -> tuple[bool, Dict[str, Any], str]
     assignee = text("assignee", 40)
     if assignee not in ctx.roster_keys():
         return False, {}, f"assignee「{assignee}」不在名册，已丢弃任务：{title}"
+    target_bot = next((b for b in ctx.bots if b.key == assignee), None)
+    if target_bot is not None and not target_bot.assignable():
+        return False, {}, (
+            f"assignee「{assignee}」不是可执行岗位（人工转交/只发通道），"
+            f"不能自动派发，已丢弃任务：{title}"
+        )
 
     kind = text("kind", 20) or "execute"
     if kind not in TASK_KINDS:

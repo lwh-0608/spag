@@ -95,6 +95,8 @@ def main() -> int:
         print(f'  - key: "{b["name"] or "BOT_KEY"}"')
         print(f'    name: "{b["name"]}"')
         print(f"    open_id: {b['open_id']}")
+        print('    role: "岗位名"   # 会出现在 /岗位 与任务消息里')
+        print("    ack_mode: ack   # ack=要 /ack；ticket=工单回执；manual=只能人工转交")
         print("    capabilities: []   # 按它真正会做的事填，planner 靠这个分活")
     print("\n# 群内用户（members:）")
     for u in user_rows:
