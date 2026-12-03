@@ -4,8 +4,9 @@
 按各自技能和在手负载分配、@ 到具体的人或机器人；碰到对外、花钱、拍板这类事，
 它先把授权卡片发给 Levi，批了才派下去。任务全程有编号、可回报、会自动催。
 
-> 状态：代码与本地演练已完成并通过 86 项单测；**还差飞书开放平台的 App ID/Secret**
-> 才能真实上线（见 `docs/SETUP.md` 与 `deploy/`）。配置里现在没有任何真实凭证。
+> 状态：**已在本机常驻运行**（launchd `com.levi.coordinator-bot`，长连接已建立），
+> 86 项单测全绿；真实配置在 `config.yaml`、凭证在 `deploy/coordinator-bot.env`
+> （两者都已 gitignore）。部署步骤见 `docs/SETUP.md`。
 
 ## 一轮完整的协调长什么样
 
@@ -89,6 +90,7 @@ python3 scripts/simulate.py                          # 演练：计划→授权�
    Secret 只放环境变量（`deploy/coordinator-bot.env`，`chmod 600`）。
 3. **启动**：`python -m coordinator.bot --selfcheck` 先验证凭证/权限，
    再 `python -m coordinator.bot` 常驻；launchd 模板见 `deploy/`。
+   本机实际用的是 `scripts/run.sh`（source env 文件后 exec），由 launchd 拉起。
 
 ## 授权规则（`policy.py`）
 

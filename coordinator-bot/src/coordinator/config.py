@@ -214,7 +214,8 @@ def load_config(path: Optional[str] = None, env: Optional[Dict[str, str]] = None
             raise ConfigError(f"配置文件不存在：{p}")
 
     cfg = Config(
-        app_id=str(raw.get("app_id") or env.get("COORDINATOR_APP_ID", "")),
+        # 与应用名同行：env 优先（部署时换应用不用改可提交的 yaml）
+        app_id=str(env.get("COORDINATOR_APP_ID") or raw.get("app_id") or ""),
         app_secret_env=str(raw.get("app_secret_env") or "COORDINATOR_APP_SECRET"),
         chats=_env_chats(raw.get("chats"), env),
         owner_name=str(raw.get("owner_name") or "Levi"),

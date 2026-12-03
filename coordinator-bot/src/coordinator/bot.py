@@ -17,6 +17,7 @@ import os
 import signal
 import sys
 import urllib.request
+from pathlib import Path
 from typing import Any, Dict, Optional
 
 from .config import Config, ConfigError, load_config
@@ -29,6 +30,23 @@ from .transport import DryRunTransport
 log = logging.getLogger("coordinator")
 
 API = "https://open.feishu.cn/open-apis"
+
+
+def _ensure_ca_bundle() -> None:
+    """macOS 上 framework Python 自带的 cert.pem 常常缺根证书（企业代理/自签根）。
+
+    表现是 `[SSL: CERTIFICATE_VERIFY_FAILED] self-signed certificate in chain`，
+    而 curl 一切正常。系统 bundled 的 /etc/ssl/cert.pem 包含这些根，把它指给
+    OpenSSL（urllib、requests、websockets 都认这个变量）即可。
+    """
+
+    if os.environ.get("SSL_CERT_FILE"):
+        return
+    for candidate in ("/etc/ssl/cert.pem", "/opt/homebrew/etc/openssl@3/cert.pem"):
+        if Path(candidate).is_file():
+            os.environ["SSL_CERT_FILE"] = candidate
+            log.info("使用系统 CA 包：%s", candidate)
+            return
 
 
 def _post_json(url: str, payload: Dict[str, Any], token: str = "") -> Dict[str, Any]:
@@ -113,6 +131,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--log-level", default="INFO")
     args = parser.parse_args(argv)
 
+    _ensure_ca_bundle()
     logging.basicConfig(
         level=getattr(logging, args.log_level.upper(), logging.INFO),
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",

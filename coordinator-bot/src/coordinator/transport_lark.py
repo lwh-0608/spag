@@ -152,6 +152,10 @@ class LarkRuntime:
             return
 
         mentions = [m.id.open_id for m in (message.mentions or []) if m and m.id and m.id.open_id]
+        log.info(
+            "收到消息 chat=%s sender=%s type=%s mentions=%d text=%r",
+            message.chat_id, sender_open_id, message.message_type, len(mentions), text[:60],
+        )
         self.coordinator.handle_message(
             IncomingMessage(
                 event_id=getattr(data, "event_id", "") or message.message_id,

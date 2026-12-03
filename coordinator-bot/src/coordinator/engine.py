@@ -440,10 +440,9 @@ class Coordinator:
         open_tasks = self._open_tasks()
         pending = self.store.pending_approvals()
         if not open_tasks and not pending:
-            self.transport.send_text(
-                chat_id,
-                "今天在手任务为 0。发一句目标（例如 `/计划 跟进 3 家客户并出报价单`）我就开工。",
-            )
+            # 空手就闭嘴：启动瞬间、周末、忙碌日都会触发这里，
+            # 没人想在群里每天收到一条「今天没事做」。
+            log.info("每日播报跳过：没有在手任务也没有待授权")
             return PlanResult(cycle_id="-", goal="空闲", tasks=[], needs_owner=[], auto=[], planner="none")
 
         lines = ["☀️ 早上好，今日安排如下：", dispatcher.render_status(self.cfg, open_tasks)]

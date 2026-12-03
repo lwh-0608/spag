@@ -387,15 +387,16 @@ sed -e "s#\[REPO\]#$REPO#g" -e "s#\[HOME\]#$HOME#g" \
   deploy/com.levi.coordinator-bot.plist > ~/Library/LaunchAgents/com.levi.coordinator-bot.plist
 
 plutil -lint ~/Library/LaunchAgents/com.levi.coordinator-bot.plist   # 必须 OK
-plutil -p    ~/Library/LaunchAgents/com.levi.coordinator-bot.plist | grep -E 'ProgramArguments|python|WorkingDirectory' -A2
-# 确认 ProgramArguments[0] 指向真实存在的 .venv/bin/python：
-ls -l "$REPO/coordinator-bot/.venv/bin/python"
+plutil -p    ~/Library/LaunchAgents/com.levi.coordinator-bot.plist | grep -E 'ProgramArguments|run.sh|WorkingDirectory' -A2
+# plist 跑的是 scripts/run.sh，它负责 source deploy/coordinator-bot.env 并 exec .venv 里的解释器
+ls -l "$REPO/coordinator-bot/scripts/run.sh" "$REPO/coordinator-bot/.venv/bin/python"
 ```
 
-> Secret 不进 plist。plist 只带非敏感环境（`PYTHONPATH` / `COORDINATOR_CONFIG`）。
-> 两种给进程注入密钥的方式，选一种：
+> Secret 不进 plist：`ProgramArguments` 调 `scripts/run.sh`，由它 source
+> `deploy/coordinator-bot.env`（chmod 600、已 gitignore）再 exec 解释器。
+> 如果坚持不用 run.sh，也可以：
 > **(a)** 在 plist 的 `EnvironmentVariables` 里补 `COORDINATOR_APP_SECRET` 等（plist 记得 `chmod 600`，别提交）；
-> **(b)** 把 `ProgramArguments` 换成 shell 包一层（推荐，密钥只存在 env 文件里）：
+> **(b)** 自己写一层 shell 包住：
 >
 > ```xml
 > <key>ProgramArguments</key>
@@ -446,6 +447,7 @@ tail -f ~/Library/Logs/coordinator-bot.log
 | 群里 @ 了机器人但毫无反应（长连接正常） | 只开了 `im:message.p2p_msg:readonly`，群消息权限没开 | `lark-cli event consume im.message.receive_v1 --as bot --max-events 1` 在群里 @ 它，收不到事件 | 加 `im:message.group_at_msg:readonly` 并重新发版 |
 | 进程起来又秒退（`KeepAlive` 里疯狂重启） | 配置校验失败（`ConfigError`），launchd 只看到退出码 | `tail -50 ~/Library/Logs/coordinator-bot.log`，会打印「配置校验失败：- …」逐条原因 | 按第六章校验清单补齐；临时 `COORDINATOR_DRY_RUN=1` 可以先跳过 app 凭证校验（但仍要求 `owner_open_id` / 名册） |
 | 日志里空转但什么都不发 | 打开了演练模式（`COORDINATOR_DRY_RUN=1` 或 yaml `dry_run: true`） | 启动日志与消息里带 dry-run 标记 | 改成 `0` 或删掉该行 |
+| `SSL: CERTIFICATE_VERIFY_FAILED ... self-signed certificate in chain` | framework Python 自带的 CA 包缺根证书（企业代理/自签根），而 `curl` 正常 | 换 `curl` 能通、换 Python 不能通 | `scripts/run.sh` 已默认 `SSL_CERT_FILE=/etc/ssl/cert.pem`；手工跑时自己导出这个变量 |
 | 每次都发两遍消息 | 进程被起了两份（launchd + 手工前台各一份） | `ps aux \| grep coordinator.bot` | `launchctl bootout` 掉 plist 那份，或关掉手工那份 |
 
 ---

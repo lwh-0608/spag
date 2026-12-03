@@ -21,23 +21,20 @@
   日志：
     tail -f ~/Library/Logs/coordinator-bot.log
 
-  Secret 不写在本文件里。要让进程拿到 COORDINATOR_APP_SECRET / LLM_API_KEY，二选一：
-    (a) 在下面 EnvironmentVariables 里补上（记得 chmod 600，且不要提交）；
-    (b) 把 ProgramArguments 换成 shell 包一层，从 env 文件读：
-        <string>/bin/bash</string>
-        <string>-lc</string>
-        <string>set -a; . "[REPO]/coordinator-bot/deploy/coordinator-bot.env"; exec "[REPO]/coordinator-bot/.venv/bin/python" -m coordinator.bot</string>
+  Secret 不写在本文件里：进程由 scripts/run.sh 启动，它 source
+  deploy/coordinator-bot.env（chmod 600、已 gitignore），再 exec 解释器。
 -->
 <plist version="1.0">
 <dict>
     <key>Label</key>
     <string>com.levi.coordinator-bot</string>
 
+    <!-- 用 scripts/run.sh 包一层：它是唯一读 deploy/coordinator-bot.env 的地方，
+         所以本 plist 里不出现任何凭证，删了也不会漏 secret。 -->
     <key>ProgramArguments</key>
     <array>
-        <string>[REPO]/coordinator-bot/.venv/bin/python</string>
-        <string>-m</string>
-        <string>coordinator.bot</string>
+        <string>/bin/sh</string>
+        <string>[REPO]/coordinator-bot/scripts/run.sh</string>
     </array>
 
     <key>WorkingDirectory</key>
@@ -47,9 +44,6 @@
     <dict>
         <key>PYTHONUNBUFFERED</key>
         <string>1</string>
-        <!-- 包在 [REPO]/coordinator-bot/src 下，-m coordinator.bot 需要 src 在 sys.path -->
-        <key>PYTHONPATH</key>
-        <string>[REPO]/coordinator-bot/src</string>
         <key>COORDINATOR_CONFIG</key>
         <string>[REPO]/coordinator-bot/config.yaml</string>
     </dict>

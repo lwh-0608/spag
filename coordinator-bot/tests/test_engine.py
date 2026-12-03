@@ -243,10 +243,10 @@ class ScheduledTest(unittest.TestCase):
         self.assertEqual(len(self.h.store.list_tasks()), before)  # 不再重复造任务
         self.assertIn("今日安排", self.h.transport.texts()[-1])
 
-    def test_daily_plan_when_idle(self):
+    def test_daily_plan_when_idle_is_silent(self):
         result = self.h.coordinator.daily_plan("oc_test")
         self.assertEqual(result.cycle_id, "-")
-        self.assertIn("在手任务为 0", self.h.transport.texts()[-1])
+        self.assertEqual(self.h.transport.sent, [])  # 空手不刷屏
 
     def test_weekly_summary_counts(self):
         self.h.coordinator.run_cycle("整理报表", "oc_test")
