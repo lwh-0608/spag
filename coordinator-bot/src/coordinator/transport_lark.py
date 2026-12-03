@@ -190,8 +190,11 @@ class LarkRuntime:
         app_sender = bool(event.sender and getattr(event.sender, "sender_type", "") == "app")
         # 先记录再过滤：事件订阅是否真的通了，靠这一行日志判断
         log.info(
-            "收到消息 chat=%s sender=%s app=%s type=%s text=%r",
-            message.chat_id, sender_open_id, app_sender, message.message_type, (message.content or "")[:60],
+            "收到消息 chat=%s sender=%s app=%s thread=%s parent=%s type=%s text=%r",
+            message.chat_id, sender_open_id, app_sender,
+            getattr(message, "thread_id", "") or "-",
+            getattr(message, "parent_id", "") or "-",
+            message.message_type, (message.content or "")[:60],
         )
         # 飞书事件里机器人发的消息常常 sender_type 不是 app，只给 open_id；
         # 所以两种身份都要认。
@@ -201,7 +204,10 @@ class LarkRuntime:
         if app_sender or known_bot:
             # 别的机器人在话题里回的话，转贴到主群（CEO 选的 B 方案）
             bot = known_bot
-            if bot and getattr(message, "thread_id", ""):
+            in_thread = bool(
+                getattr(message, "thread_id", "") or getattr(message, "parent_id", "")
+            )
+            if bot and in_thread:
                 body = message.content or ""
                 try:
                     payload = json.loads(body)
