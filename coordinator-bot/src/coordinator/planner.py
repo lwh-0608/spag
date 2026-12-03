@@ -69,6 +69,10 @@ QUESTION_MARKERS = (
 )
 
 
+def looks_like_question(text: str) -> bool:
+    return is_question(text)
+
+
 def is_question(text: str) -> bool:
     return any(m in text for m in QUESTION_MARKERS)
 

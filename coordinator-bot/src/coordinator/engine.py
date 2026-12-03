@@ -38,7 +38,7 @@ from .models import (
     iso,
     now_utc,
 )
-from .planner import PlanContext, Planner, looks_like_goal
+from .planner import PlanContext, Planner, looks_like_goal, looks_like_question
 from .store import Store
 from .transport import CardActionReply, Transport
 
@@ -213,11 +213,13 @@ class Coordinator:
             if not self._duplicate_goal(msg, text):
                 self.run_cycle(text, msg.chat_id, source=msg.message_id)
         else:
-            if self.cfg.role_mode == "desk":
+            if self.cfg.role_mode == "desk" and looks_like_question(text):
+                # 问句直接转总组长，乱回一句等于没回
+                self._forward_to_lead(f"CEO 提问：{text}", msg.chat_id, msg.message_id)
+            elif self.cfg.role_mode == "desk":
                 self.transport.send_text(
                     msg.chat_id,
-                    "收到。我是值班秘书：记录、巡检、催办、发授权卡；"
-                    "拆解与分工由总组长负责。要提需求发 `/计划 <一句话目标>`，我转给他。",
+                    "收到。值班秘书只做记录与跟进；要排事发 `/计划 <目标>`。",
                 )
             else:
                 self.transport.send_text(

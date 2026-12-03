@@ -230,6 +230,14 @@ class DeskModeTest(unittest.TestCase):
         self.assertIn("新需求", texts)
         self.assertIn("转给总组长", texts)
 
+    def test_question_is_forwarded_to_lead(self):
+        self.h.coordinator.handle_message(
+            msg("破甲机器人都回不了我，怎么办", event_id="evt-desk-q", chat_type="p2p")
+        )
+        texts = " ".join(self.h.transport.texts())
+        self.assertIn("CEO 提问", texts)
+        self.assertIn("转给总组长", texts)
+
     def test_chat_reply_explains_desk_role(self):
         self.h.coordinator.handle_message(
             msg("随便聊聊今天的天气", event_id="evt-desk2", mentions=[], chat_type="p2p")
