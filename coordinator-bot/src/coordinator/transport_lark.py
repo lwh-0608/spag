@@ -194,6 +194,17 @@ class LarkRuntime:
             message.chat_id, sender_open_id, app_sender, message.message_type, (message.content or "")[:60],
         )
         if app_sender:
+            # 别的机器人在话题里回的话，转贴到主群（CEO 选的 B 方案）
+            bot = self.cfg.bot_by_app_id(sender_open_id)
+            if bot and getattr(message, "thread_id", ""):
+                body = message.content or ""
+                try:
+                    payload = json.loads(body)
+                    text = payload.get("text") or _flatten_post(body)
+                except json.JSONDecodeError:
+                    text = body
+                if text:
+                    self.coordinator.relay_thread_reply(bot.key, text, message.chat_id or "")
             return  # 机器人之间不互相触发，避免 @ 回环
         text = ""
         if message.message_type == "text":

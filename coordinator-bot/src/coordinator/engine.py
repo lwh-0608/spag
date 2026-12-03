@@ -228,6 +228,29 @@ class Coordinator:
                     "要我安排就发：`/计划 <一句话目标>`（例：/计划 本周把年轻英语角开发排出来）",
                 )
 
+    def relay_thread_reply(self, bot_key: str, text: str, chat_id: str) -> bool:
+        """把别的机器人在话题里的回复转贴到主群。
+
+        DSH 默认把回复放话题里，主界面看不到；CEO 选了 B：不碰别人实例，
+        由值班秘书转贴。同一句话 10 分钟内只转一次，避免重复。
+        """
+
+        if not self.cfg.relay_thread_replies or not text.strip():
+            return False
+        import hashlib
+
+        key = "relay:" + hashlib.sha1(f"{bot_key}|{text}".encode("utf-8")).hexdigest()[:16]
+        last = _parse_dt(self.store.get_meta(key))
+        now = self.clock()
+        if last and (now - last) < timedelta(minutes=10):
+            return False
+        self.store.set_meta(key, iso(now) or "")
+        bot = self.cfg.bot(bot_key)
+        name = bot.name if bot else bot_key
+        with _no_thread():
+            self.transport.send_text(chat_id, f"🤖 {name}（话题内回复）：{text.strip()[:600]}")
+        return True
+
     # ------------------------------------------------------------------
     # 计划
     # ------------------------------------------------------------------

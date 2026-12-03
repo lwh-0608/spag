@@ -244,6 +244,14 @@ class DeskModeTest(unittest.TestCase):
         )
         self.assertIn("值班秘书", self.h.transport.texts()[-1])
 
+    def test_relay_thread_reply_posts_to_chat(self):
+        self.h.cfg.bots[0].app_id = "cli_bot"
+        ok = self.h.coordinator.relay_thread_reply("report-bot", "①收到 ②能做事 ③能 /ack", "oc_test")
+        self.assertTrue(ok)
+        self.assertIn("话题内回复", self.h.transport.texts()[-1])
+        # 同一句 10 分钟内只转一次
+        self.assertFalse(self.h.coordinator.relay_thread_reply("report-bot", "①收到 ②能做事 ③能 /ack", "oc_test"))
+
     def test_tracking_still_works(self):
         # 记录/巡检能力保留：手工塞一条任务后 /状态 能列出来
         from coordinator.models import Task

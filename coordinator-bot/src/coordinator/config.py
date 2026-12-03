@@ -54,6 +54,7 @@ class Bot:
     key: str
     name: str
     open_id: str = ""
+    app_id: str = ""
     dispatch_url: str = ""
     webhook_url: str = ""
     capabilities: List[str] = field(default_factory=list)
@@ -129,6 +130,8 @@ class Config:
     # 本机器人自己的 open_id（可能有多个命名空间）。只有 @ 到这些之一才算叫我，
     # 否则群里 @ 别的机器人时我也会插嘴。
     self_open_ids: List[str] = field(default_factory=list)
+    # 把其他机器人在话题里的回复转贴到主群
+    relay_thread_replies: bool = True
 
     # ---- 查询辅助 ----
 
@@ -136,6 +139,12 @@ class Config:
         for m in self.members:
             if m.key == key or m.name == key:
                 return m
+        return None
+
+    def bot_by_app_id(self, app_id: str) -> Optional[Bot]:
+        for b in self.bots:
+            if b.app_id and b.app_id == app_id:
+                return b
         return None
 
     def bot(self, key: str) -> Optional[Bot]:
@@ -237,6 +246,7 @@ def load_config(path: Optional[str] = None, env: Optional[Dict[str, str]] = None
         role_mode=str(raw.get("role_mode") or "operator"),
         lead_key=str(raw.get("lead_key") or ""),
         self_open_ids=[str(x) for x in (raw.get("self_open_ids") or [])],
+        relay_thread_replies=bool(raw.get("relay_thread_replies", True)),
         members=[
             Member(
                 key=str(m["key"]),
@@ -253,6 +263,7 @@ def load_config(path: Optional[str] = None, env: Optional[Dict[str, str]] = None
                 key=str(b["key"]),
                 name=str(b.get("name") or b["key"]),
                 open_id=str(b.get("open_id") or ""),
+                app_id=str(b.get("app_id") or ""),
                 dispatch_url=str(b.get("dispatch_url") or ""),
                 webhook_url=str(b.get("webhook_url") or ""),
                 capabilities=[str(c) for c in (b.get("capabilities") or [])],
