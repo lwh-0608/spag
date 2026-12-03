@@ -10,9 +10,23 @@
 
 from __future__ import annotations
 
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Protocol
+
+
+# 事件处理在线程池里跑；回复目标用 contextvar 传，避免把 message_id
+# 一路穿进 dispatcher/engine 的每个函数签名。
+_REPLY_TARGET: ContextVar[Optional[str]] = ContextVar("reply_target", default=None)
+
+
+def set_reply_target(message_id: Optional[str]) -> None:
+    _REPLY_TARGET.set(message_id)
+
+
+def current_reply_target() -> Optional[str]:
+    return _REPLY_TARGET.get()
 
 
 @dataclass
@@ -32,6 +46,7 @@ class Outbound:
     card: Optional[Dict[str, Any]] = None
     payload: Optional[Dict[str, Any]] = None
     message_id: str = ""
+    reply_to: str = ""
     at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat(timespec="seconds"))
     mentions: List[Mention] = field(default_factory=list)
 
@@ -86,12 +101,19 @@ class DryRunTransport:
 
     def send_text(self, chat_id: str, text: str, mentions: Optional[List[Mention]] = None) -> str:
         mid = self._next_id("om")
-        self.sent.append(Outbound(kind="text", target=chat_id, text=text, message_id=mid, mentions=mentions or []))
+        self.sent.append(
+            Outbound(
+                kind="text", target=chat_id, text=text, message_id=mid,
+                mentions=mentions or [], reply_to=current_reply_target() or "",
+            )
+        )
         return mid
 
     def send_card(self, chat_id: str, card: Dict[str, Any]) -> str:
         mid = self._next_id("om")
-        self.sent.append(Outbound(kind="card", target=chat_id, card=card, message_id=mid))
+        self.sent.append(
+            Outbound(kind="card", target=chat_id, card=card, message_id=mid, reply_to=current_reply_target() or "")
+        )
         return mid
 
     def update_card(self, message_id: str, card: Dict[str, Any]) -> None:

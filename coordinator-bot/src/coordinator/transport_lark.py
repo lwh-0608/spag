@@ -13,7 +13,13 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Dict, List, Optional
 
 from .config import Config
-from .transport import CardActionReply, Mention, Transport
+from .transport import (
+    CardActionReply,
+    Mention,
+    Transport,
+    current_reply_target,
+    set_reply_target,
+)
 
 log = logging.getLogger(__name__)
 
@@ -34,14 +40,46 @@ class LarkTransport(Transport):
 
     # ---- 发送 ----
 
+    def _reply(  # noqa: D401
+        self, message_id: str, msg_type: str, content: str
+    ) -> Optional[str]:
+        """在话题线程里回复；失败返回 None，由调用方退回平铺发送。"""
+
+        from lark_oapi.api.im.v1 import ReplyMessageRequest, ReplyMessageRequestBody
+
+        req = (
+            ReplyMessageRequest.builder()
+            .message_id(message_id)
+            .request_body(
+                ReplyMessageRequestBody.builder()
+                .msg_type(msg_type)
+                .content(content)
+                .reply_in_thread(True)
+                .build()
+            )
+            .build()
+        )
+        resp = self.client.im.v1.message.reply(req)
+        if not resp.success():
+            log.warning("线程回复失败，退回平铺：code=%s msg=%s", resp.code, resp.msg)
+            return None
+        return resp.data.message_id
+
     def send_text(self, chat_id: str, text: str, mentions: Optional[List[Mention]] = None) -> str:
         from lark_oapi.api.im.v1 import CreateMessageRequest, CreateMessageRequestBody
+
+        content = json.dumps({"text": text}, ensure_ascii=False)
+        target = current_reply_target()
+        if target:
+            mid = self._reply(target, "text", content)
+            if mid:
+                return mid
 
         body = (
             CreateMessageRequestBody.builder()
             .receive_id(chat_id)
             .msg_type("text")
-            .content(json.dumps({"text": text}, ensure_ascii=False))
+            .content(content)
             .build()
         )
         req = (
@@ -58,11 +96,18 @@ class LarkTransport(Transport):
     def send_card(self, chat_id: str, card: Dict[str, Any]) -> str:
         from lark_oapi.api.im.v1 import CreateMessageRequest, CreateMessageRequestBody
 
+        content = json.dumps(card, ensure_ascii=False)
+        target = current_reply_target()
+        if target:
+            mid = self._reply(target, "interactive", content)
+            if mid:
+                return mid
+
         body = (
             CreateMessageRequestBody.builder()
             .receive_id(chat_id)
             .msg_type("interactive")
-            .content(json.dumps(card, ensure_ascii=False))
+            .content(content)
             .build()
         )
         req = (
@@ -170,14 +215,22 @@ class LarkRuntime:
             sender_open_id=sender_open_id,
             text=text,
             mentions=mentions,
+            thread_id=getattr(message, "thread_id", "") or "",
+            root_id=getattr(message, "root_id", "") or "",
         )
         self._pool.submit(self._safe_handle, incoming)
 
     def _safe_handle(self, incoming) -> None:
+        # 话题消息就回到话题里：飞书的话题视图不会显示平铺消息，
+        # 用户会以为机器人「没有任何回复」。
+        in_thread = bool(incoming.thread_id)
+        set_reply_target(incoming.message_id if in_thread else None)
         try:
             self.coordinator.handle_message(incoming)
         except Exception:
             log.exception("处理消息失败：%s", incoming.message_id)
+        finally:
+            set_reply_target(None)
 
     def on_card_action(self, data: Any) -> Any:
         from lark_oapi.event.callback.model.p2_card_action_trigger import (

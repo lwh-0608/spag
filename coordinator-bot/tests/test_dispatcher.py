@@ -50,6 +50,17 @@ class RenderTest(unittest.TestCase):
         self.assertIn("Bob", text)
         self.assertIn("2 项", text)
 
+    def test_status_is_capped(self):
+        many = [task(id=f"T-1203-{i:02d}", title=f"第{i}件事") for i in range(1, 13)]
+        text = dispatcher.render_status(self.cfg, many)
+        self.assertIn("另有", text)
+        self.assertLessEqual(text.count("· "), dispatcher.STATUS_LIMIT)
+
+    def test_status_all_mode_shows_everything(self):
+        many = [task(id=f"T-1203-{i:02d}", title=f"第{i}件事") for i in range(1, 13)]
+        text = dispatcher.render_status(self.cfg, many, limit=None)
+        self.assertNotIn("另有", text)
+
     def test_status_empty(self):
         self.assertEqual(dispatcher.render_status(self.cfg, []), "当前没有未完成任务。")
 
@@ -134,6 +145,26 @@ class DispatchTest(unittest.TestCase):
             self.transport, self.cfg, [task(), task(id="T-1203-02", assignee="bob")], "oc_test"
         )
         self.assertEqual(sent, ["T-1203-01", "T-1203-02"])
+
+
+class ThreadReplyTest(unittest.TestCase):
+    def test_reply_target_is_recorded(self):
+        from coordinator.transport import current_reply_target, set_reply_target
+
+        transport = DryRunTransport()
+        set_reply_target("om_thread_root")
+        try:
+            mid = transport.send_text("oc_test", "hi")
+        finally:
+            set_reply_target(None)
+        self.assertEqual(transport.sent[-1].reply_to, "om_thread_root")
+        self.assertTrue(mid)
+        self.assertIsNone(current_reply_target())
+
+    def test_without_target_plain_message(self):
+        transport = DryRunTransport()
+        transport.send_text("oc_test", "hi")
+        self.assertEqual(transport.sent[-1].reply_to, "")
 
 
 if __name__ == "__main__":

@@ -90,19 +90,37 @@ def render_plan_summary(cfg: Config, result: PlanResult) -> str:
     return "\n".join(lines)
 
 
-def render_status(cfg: Config, tasks: List[Task]) -> str:
+STATUS_PER_PERSON = 4
+STATUS_LIMIT = 12
+
+
+def render_status(cfg: Config, tasks: List[Task], limit: Optional[int] = STATUS_LIMIT) -> str:
+    """在手任务概览。
+
+    人多任务多时会长到看不清，所以每人只列前几条、总量封顶，
+    其余折叠成「+N 项」——需要细节就发 `/状态 全部`。
+    """
+
     if not tasks:
         return "当前没有未完成任务。"
     by_assignee: Dict[str, List[Task]] = {}
     for t in tasks:
         by_assignee.setdefault(t.assignee, []).append(t)
+
     lines = [f"在手任务 {len(tasks)} 项："]
+    shown = 0
+    per_person = STATUS_PER_PERSON if limit else len(tasks)
     for key, items in by_assignee.items():
         hours = sum(t.est_hours for t in items)
         lines.append(f"【{display_name(cfg, key)}】{len(items)} 项 / {hours:g}h")
-        for t in items:
-            due = fmt_due(t.due)
-            lines.append(f"· {t.id} {t.title}（{t.priority}，{due}，{t.status}）")
+        for t in items[:per_person]:
+            if limit and shown >= limit:
+                lines.append(f"…还有 {len(tasks) - shown} 项（发 `/状态 全部` 看完整）")
+                return "\n".join(lines)
+            lines.append(f"· {t.id} {t.title}（{t.priority}，{fmt_due(t.due)}，{t.status}）")
+            shown += 1
+        if limit and len(items) > STATUS_PER_PERSON:
+            lines.append(f"　…另有 {len(items) - STATUS_PER_PERSON} 项")
     return "\n".join(lines)
 
 

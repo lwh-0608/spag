@@ -68,6 +68,8 @@ class IncomingMessage:
     text: str
     mentions: List[str] = field(default_factory=list)  # 被 @ 的 open_id
     message_id: str = ""
+    thread_id: str = ""
+    root_id: str = ""
 
     def clean_text(self) -> str:
         return AT_RE.sub("", self.text).strip()
@@ -105,6 +107,10 @@ class Coordinator:
             return
         in_group = msg.chat_type == "group"
         mentioned = bool(msg.mentions)
+        if not mentioned and "协调机器人" in text:
+            # 有的人直接打名字不打 @：群里喊「协调机器人 …」也算点名
+            mentioned = True
+            text = text.replace("协调机器人", " ", 1).strip()
 
         if self._paused() and not text.startswith(("/恢复", "/resume")):
             return
@@ -152,7 +158,12 @@ class Coordinator:
         elif text.startswith(("/授权", "/pending")):
             self._list_pending(msg)
         elif text.startswith(("/状态", "/status")):
-            self.transport.send_text(msg.chat_id, dispatcher.render_status(self.cfg, self._open_tasks()))
+            all_mode = "全部" in text or "all" in text.lower()
+            tasks = self._open_tasks()
+            if all_mode:
+                self.transport.send_text(msg.chat_id, dispatcher.render_status(self.cfg, tasks, limit=None))
+            else:
+                self.transport.send_text(msg.chat_id, dispatcher.render_status(self.cfg, tasks))
         elif text.startswith(("/今日计划", "/today")):
             self.daily_plan(msg.chat_id, source=msg.message_id)
         elif text.startswith(("/暂停", "/pause")):
@@ -412,7 +423,11 @@ class Coordinator:
     def _task_arg(self, msg: IncomingMessage, text: str) -> Optional[Task]:
         m = re.search(r"(T-\d{4}-\d{2})", text)
         if not m:
-            self.transport.send_text(msg.chat_id, "带上任务号，例如 `/done T-1203-01`")
+            self.transport.send_text(
+                msg.chat_id,
+                "带上任务号，例如 `/ack T-1203-01`（领取）、`/done T-1203-01`（完成）、"
+                "`/block T-1203-01 原因`（卡住）。任务号在上一条任务消息的开头。",
+            )
             return None
         task = self.store.get_task(m.group(1))
         if not task:
