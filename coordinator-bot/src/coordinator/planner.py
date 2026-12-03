@@ -85,6 +85,12 @@ def looks_like_goal(text: str) -> bool:
         return False
     if is_question(t) and not t.startswith(("/计划", "/plan", "帮")):
         return False
+    # 「它/这/那/你」开头的是在说机器人怎么样，不是在派活
+    if t[0] in "它这那你":
+        return False
+    # 群里自由文本当目标时限制长度：长句多半是在描述情况或抱怨
+    if len(t) > 40 and not t.startswith(("/计划", "/plan", "帮")):
+        return False
     if any(cue in t for cue in GOAL_CUES):
         return True
     return len(t) >= 20

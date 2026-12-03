@@ -83,6 +83,9 @@ class PolicyConfig:
     )
     approval_timeout_minutes: int = 240
     max_tasks_per_cycle: int = 6
+    # 派给机器人后多久没 /ack 就算没接单（分钟），以及重发几次才升级
+    ack_timeout_minutes: int = 15
+    ack_retries: int = 2
 
 
 @dataclass
@@ -255,6 +258,8 @@ def load_config(path: Optional[str] = None, env: Optional[Dict[str, str]] = None
         risky_keywords=[str(k) for k in (pol.get("risky_keywords") or PolicyConfig().risky_keywords)],
         approval_timeout_minutes=int(pol.get("approval_timeout_minutes") or 240),
         max_tasks_per_cycle=int(pol.get("max_tasks_per_cycle") or 6),
+        ack_timeout_minutes=int(pol.get("ack_timeout_minutes") or 15),
+        ack_retries=int(pol.get("ack_retries") or 2),
     )
 
     llm = raw.get("llm") or {}

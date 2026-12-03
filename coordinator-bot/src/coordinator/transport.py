@@ -25,6 +25,22 @@ def set_reply_target(message_id: Optional[str]) -> None:
     _REPLY_TARGET.set(message_id)
 
 
+def suppress_thread():
+    """临时退出线程上下文（派给别的机器人时用：它们未必看得到话题里的消息）。"""
+
+    from contextlib import contextmanager
+
+    @contextmanager
+    def _ctx():
+        token = _REPLY_TARGET.set(None)
+        try:
+            yield
+        finally:
+            _REPLY_TARGET.reset(token)
+
+    return _ctx()
+
+
 def current_reply_target() -> Optional[str]:
     return _REPLY_TARGET.get()
 

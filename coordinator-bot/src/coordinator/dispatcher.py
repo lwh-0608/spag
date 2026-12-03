@@ -18,7 +18,7 @@ from typing import Any, Dict, List, Optional
 
 from .config import Bot, Config, Member
 from .models import PlanResult, Task
-from .transport import Mention, Transport
+from .transport import Mention, Transport, suppress_thread
 
 MAX_LINES = 12
 
@@ -315,7 +315,9 @@ def dispatch_task(transport: Transport, cfg: Config, task: Task, chat_id: str) -
     if isinstance(target, Bot):
         kind = target.transport_kind()
         if kind == "mention":
-            transport.send_text(chat_id, render_assignment(cfg, task))
+            # 别的机器人未必看得到话题里的消息，所以下发走群平铺
+            with suppress_thread():
+                transport.send_text(chat_id, render_assignment(cfg, task))
             return True
         if kind in ("dispatch_url", "webhook"):
             built = _bot_payload(cfg, target, task)

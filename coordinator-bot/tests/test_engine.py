@@ -261,13 +261,28 @@ class SweepTest(unittest.TestCase):
     def test_stale_task_nudges_assignee_then_escalates(self):
         # 截止还早、但 8 小时没动静：先催执行人，催两次才升级 owner
         task = next(t for t in self.h.store.list_tasks() if t.status == STATUS_DISPATCHED)
+        self.h.coordinator.handle_message(msg(f"/ack {task.id}", event_id="evt-ack-stale"))
         self.h.advance(hours=9)
         self.assertTrue(any("跟进提醒" in a for a in self.h.coordinator.sweep()))
-        self.assertEqual(self.h.store.get_task(task.id).status, STATUS_DISPATCHED)
+        self.assertEqual(self.h.store.get_task(task.id).status, STATUS_ACKED)
         self.h.advance(hours=9)
         self.h.coordinator.sweep()
         self.h.advance(hours=9)
         self.assertTrue(any("升级" in a for a in self.h.coordinator.sweep()))
+
+    def test_unacked_bot_task_is_resent_then_escalated(self):
+        # 派给机器人后没人 /ack：15 分钟重发，两次不接转 blocked 并升级 owner
+        self.h.coordinator.run_cycle("整理报表", "oc_test")  # 报表 → report-bot（webhook）
+        task = next(t for t in self.h.store.list_tasks() if t.assignee == "report-bot")
+        self.h.advance(minutes=16)
+        actions = self.h.coordinator.sweep()
+        self.assertTrue(any("重发未接单" in a for a in actions))
+        self.h.advance(minutes=16)
+        self.h.coordinator.sweep()
+        self.h.advance(minutes=16)
+        actions = self.h.coordinator.sweep()
+        self.assertTrue(any("未接单升级" in a for a in actions))
+        self.assertEqual(self.h.store.get_task(task.id).status, STATUS_BLOCKED)
 
     def test_approval_reminder_then_expire(self):
         approval = self.h.coordinator.run_cycle("更新报价单", "oc_test")

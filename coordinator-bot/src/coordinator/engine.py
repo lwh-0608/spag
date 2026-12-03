@@ -607,6 +607,42 @@ class Coordinator:
             )
             actions.append(f"逾期提醒 {task.id}")
 
+        # 派下去没人接单：重发并要求 /ack 确认，两次不接才升级给 owner
+        ack_limit = timedelta(minutes=self.cfg.policy.ack_timeout_minutes)
+        for task in self._open_tasks():
+            if task.status != STATUS_DISPATCHED:
+                continue
+            if self.cfg.member(task.assignee) is not None:
+                continue  # 人不需要 15 分钟内回执，走后面的 8 小时跟进
+            sent_at = _parse_dt(task.updated_at)
+            if not sent_at or (now - sent_at) < ack_limit:
+                continue
+            key = f"ack_nudge:{task.id}"
+            count = int(self.store.get_meta(key, "0") or 0)
+            if count < self.cfg.policy.ack_retries:
+                self.store.set_meta(key, str(count + 1))
+                self.transport.send_text(
+                    chat_id,
+                    f"⏳ {task.id} 下发了 {self.cfg.policy.ack_timeout_minutes} 分钟还没人接单，"
+                    f"重发一次（第 {count + 1}/{self.cfg.policy.ack_retries} 次）。",
+                )
+                dispatcher.dispatch_task(self.transport, self.cfg, task, chat_id)
+                task.touch(now)
+                self.store.save_task(task)
+                actions.append(f"重发未接单 {task.id}")
+            elif not self.store.get_meta(f"ack_escalated:{task.id}"):
+                self.store.set_meta(f"ack_escalated:{task.id}", "1")
+                task.status = STATUS_BLOCKED
+                task.detail = (task.detail + "\n[未接单] 重发两次仍无 /ack。").strip()
+                task.touch(now)
+                self.store.save_task(task)
+                self.transport.send_text(
+                    chat_id,
+                    f"⚠️ {task.id} 重发两次仍没人接单（{dispatcher.display_name(self.cfg, task.assignee)}）："
+                    f"{task.title}\n需要你定：换人、你自己做、还是砍掉。",
+                )
+                actions.append(f"未接单升级 {task.id}")
+
         # 卡住的活：催执行人，不催 owner；催两次仍无动静才升级一次
         stale_hours = 8
         for task in self._open_tasks():
