@@ -18,7 +18,8 @@ from typing import Protocol
 
 from .api import ENDPOINTS, ApiClient
 from .browser import Browser
-from .humanize import human_delay, in_quiet_hours, jitter, split_message
+from .humanize import (finish_sentence, human_delay, in_quiet_hours, jitter,
+                       limit_questions, split_message)
 from .intent import IntentEngine, lead_from_intent, too_many_confirm
 from . import facts as factsmod
 from . import slots
@@ -252,6 +253,11 @@ class CsBot:
         if not wx:
             return text
         self.alert("contact", f"引导加微信但没带号，整条换成模板（{stage.name}）")
+        # 小红书对站内导流是硬风控：私信里也不直发号，
+        # 用平台 profile 里的引流话术（把号放在主页简介，让客户自己去拿）
+        if platform == "xiaohongshu":
+            from .compliance import lead_phrase
+            return f"想加的话{lead_phrase(platform)}，备注一下{label or '平台名'}，我拉你进群"
         if label:
             return f"我直接给你：{wx}，加的时候备注一下{label}，我拉你进群"
         return f"我直接给你：{wx}，加的时候备注一下，我拉你进群"
@@ -464,6 +470,14 @@ class CsBot:
         answer.text = clean_text
         # 到了该给联系方式的阶段，说了给就必须真的给
         answer.text = self._ensure_contact(answer.text, st)
+        # 注入模板之后再过一遍合规：模板里以前放的是裸微信号，
+        # 等于绕过前面那道清洗，实际发出去的文本里带着微信/邮箱
+        again, hits2 = sanitize_outbound(
+            answer.text, allow_email=False,
+            platform=getattr(self.engine, "platform", ""), channel="dm")
+        if hits2:
+            self.alert("compliance", f"conv={conv_id} 注入后二次清洗 {hits2}：{again[:50]}")
+        answer.text = again
 
         # 事实基线对账：模型自由发挥出来的内容最容易在这里翻车
         # （"家长在旁边等""签个到发个护照"都是这么来的）
@@ -479,6 +493,18 @@ class CsBot:
             return
 
         answer.text = self._final_guard(conv_id, answer.text, known, st)
+        # 一条回复最多一个问号：连着问两三句像审讯
+        if answer.text:
+            trimmed, nq = limit_questions(answer.text, 1)
+            if nq:
+                self.alert("ask", f"conv={conv_id} 砍掉 {nq} 个多余问句")
+                answer.text = trimmed
+        # 模型偶尔断在逗号上，残句不能发
+        if answer.text:
+            fixed = finish_sentence(answer.text)
+            if fixed != answer.text:
+                self.alert("trunc", f"conv={conv_id} 半句已收尾：{answer.text[-20:]!r}")
+                answer.text = fixed
         if not answer.text:
             self._mark(msg)
             return
@@ -543,6 +569,15 @@ class CsBot:
                 f"conv={conv_id} intent={answer.intent} src={answer.source} "
                 f"conf={answer.confidence} len={len(answer.text)}",
             )
+            # 回送飞书总群线程：每个平台回了谁、回了什么，群里能直接看到
+            if getattr(self, "notifier", None):
+                try:
+                    self.notifier.reply_echo(
+                        getattr(self.engine, "platform", "") or "",
+                        conv_id, answer.text,
+                        intent=answer.intent, source=answer.source)
+                except Exception as e:
+                    self.alert("echo", f"回送飞书失败 {e!r}")
 
     async def drain_pending(self, limit: int = 50) -> int:
         """先把积压的待处理消息消化掉。

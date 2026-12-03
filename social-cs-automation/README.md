@@ -90,15 +90,36 @@ channels= ['app', 'webhook']
 SENT_OK= True per-channel= {'app': True, 'webhook': True}
 ```
 
+## 4. 三平台回测 + 回复实时回送飞书线程
+
+**回测脚本** `scripts/backtest_all.py`（只读，不发送）：
+
+- 运行情况：进程、每个平台库里的收/发量、今天收发、最近一条时间；
+- 回复质量：把库里客户说过的话按会话顺序喂回引擎（关 LLM，只看规则+知识库覆盖），
+  统计来源、兜底率、平均长度、重复提问；线上真实来源另从 `alerts.log` 的 `[reply]` 行统计。
+
+**2026-12-03 19:51 实测**
+
+| 平台 | 会话/回放 | 线上真实来源 | 今天收发 | 结论 |
+|---|---|---|---|---|
+| 小红书 | 8 / 59 条 | rule 207 · llm 95 · kb 3 · 兜底 5（1.6%） | 收 15 / 发 15 | 全自动可用 |
+| 抖音 | 0 条 | — | 0 / 0 | 私信循环在跑，接口未校准、收不到消息 |
+| 百度贴吧 | 0 条 | — | 0 / 0 | 评论循环在跑，接口未校准 |
+
+**回送飞书总群线程**：`notify.reply_echo()` 在每条平台回复发出后，把
+`[平台] 会话 · 意图(来源)：原文` 回到总群线程（`notify.thread_message_id`，
+`lark-cli im +messages-reply --reply-in-thread`），不刷主群。已实测发出一条回测汇总到线程。
+
 ## 验证
 
 | 检查 | 结果 |
 |---|---|
-| `python3 tests/test_cs.py`（新增第 9–11 节） | **47 项全过**（重复问拦截、同批不再重回、新消息不夹带旧话） |
+| `python3 tests/test_cs.py`（新增第 9–12 节） | **49 项全过**（重复问拦截、同批不再重回、新消息不夹带旧话、回送格式） |
 | `python3 tests/test_offline.py` | 59 项全过 |
 | `python3 tests/test_platforms.py` | 98 项全过 |
-| 线上重启（`agent.py --platform xiaohongshu`） | 单实例；首轮 `私信：无新消息`，无 `[merge]` 重复 |
-| 通知通道 | 真发一条到 `oc_9fbae5…`，返回 True |
+| 线上重启（`agent.py`，三平台） | 单实例 PID 93870；xhs 私信+评论、抖音私信、贴吧评论 全部启动，无 `[merge]` 重复 |
+| 通知通道 | 真发一条到 `oc_9fbae5…`，`{'app': True, 'webhook': True}` |
+| 回送线程 | 回测汇总真发到总群线程（`om_x100b7e2175…`），返回 True |
 
 新增用例（`tests/test_cs.py` 第 9–11 节）：
 

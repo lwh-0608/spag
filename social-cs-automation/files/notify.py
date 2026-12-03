@@ -27,6 +27,9 @@ class Notifier:
         # 任务入口走能收发的自建应用；两边同时推，任何一个挂了另一个还在。
         self.channels = [c for c in (n.get("channels") or [self.channel]) if c]
         self.last_results: dict[str, bool] = {}
+        # 回送目标：飞书总群里这条任务的线程（om_ 根消息 id）。
+        # 机器人每条回复都回送这条线程，群里能按平台看清谁回了什么。
+        self.thread_message_id = n.get("thread_message_id", "")
         self.profile = n.get("lark_profile", "")
         self.webhook = n.get("webhook_url", "")
         self.target = n.get("target_chat_id", "") or n.get("target_user_id", "")
@@ -82,6 +85,39 @@ class Notifier:
         self.last_results = results
         # 只要有一条通道送到就算通知成功：另一条挂了不该把整条消息吞掉
         return any(results.values()) if results else False
+
+    def send_thread(self, text: str) -> bool:
+        """回到「总群线程」：走 lark-cli 的 reply-in-thread，不刷主群。"""
+        if not text:
+            return False
+        mid = self.thread_message_id
+        if not mid:
+            return self.send(text)
+        cmd = [LARK_BIN, "im", "+messages-reply", "--message-id", mid,
+               "--reply-in-thread", "--text", text]
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=45)
+            out = (r.stdout or "") + (r.stderr or "")
+            ok = '"ok": true' in out or '"ok":true' in out
+            if not ok:
+                print(f"[notify] 线程回送失败: {out[:200]}")
+            return ok
+        except Exception as e:
+            print(f"[notify] 线程回送异常 {e!r}")
+            return False
+
+    PLATFORM_LABEL = {"xiaohongshu": "小红书", "douyin": "抖音",
+                      "tieba": "百度贴吧", "kuaishou": "快手"}
+
+    def reply_echo(self, platform: str, conv_id: str, text: str,
+                   intent: str = "", source: str = "") -> bool:
+        """一条平台回复的流水：哪个平台、哪个会话、什么意图、回了什么。"""
+        if not self.thread_message_id:
+            return False
+        label = self.PLATFORM_LABEL.get(platform, platform or "未知平台")
+        short = (conv_id or "")[:12]
+        line = f"[{label}] {short} · {intent or '-'}({source or '-'})：{text}"
+        return self.send_thread(line)
 
     def _via_webhook(self, text: str) -> bool:
         if not self.webhook:

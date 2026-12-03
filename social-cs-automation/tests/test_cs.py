@@ -260,6 +260,20 @@ chk("嗨怎么参加" not in sent_text, f"回复里没夹带旧消息 → {sent_
 st_.close()
 
 
+sec("12. 平台回复回送飞书线程")
+
+from xhs.notify import Notifier  # noqa: E402
+
+_n = Notifier({"notify": {"channels": [], "thread_message_id": "om_test"}})
+_sent = []
+_n.send_thread = lambda t: (_sent.append(t), True)[1] or True  # type: ignore
+ok = _n.reply_echo("xiaohongshu", "5ac9916ae8ac2b3db538b183",
+                   "周四19点成人场，过来就行", intent="young_signup", source="rule")
+chk(ok is True, "回送调用成功")
+chk(any("小红书" in t and "young_signup" in t and "周四19点" in t for t in _sent),
+    f"回送内容带平台/意图/原文 → {_sent}")
+
+
 if FAILS:
     print("失败项：")
     for f in FAILS:
