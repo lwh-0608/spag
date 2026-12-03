@@ -23,6 +23,10 @@ class Notifier:
     def __init__(self, cfg: dict, log_path: str = "data/notify.log"):
         n = (cfg or {}).get("notify", {}) or {}
         self.channel = n.get("channel", "none")
+        # 多通道：CEO 2026-12-03 口径——破甲 webhook 只做通知（只能发不能收），
+        # 任务入口走能收发的自建应用；两边同时推，任何一个挂了另一个还在。
+        self.channels = [c for c in (n.get("channels") or [self.channel]) if c]
+        self.last_results: dict[str, bool] = {}
         self.profile = n.get("lark_profile", "")
         self.webhook = n.get("webhook_url", "")
         self.target = n.get("target_chat_id", "") or n.get("target_user_id", "")
@@ -33,7 +37,7 @@ class Notifier:
         self.app_secret = fs.get("app_secret", "")
         self.app_chat = fs.get("chat_id", "") or self.target
         self._app = None
-        self.enabled = self.channel in ("lark", "webhook", "app")
+        self.enabled = any(c in ("lark", "webhook", "app") for c in self.channels)
         self.log = Path(log_path)
         self.log.parent.mkdir(parents=True, exist_ok=True)
 
@@ -67,11 +71,17 @@ class Notifier:
     def _dispatch(self, text: str) -> bool:
         if not self.enabled:
             return False
-        if self.channel == "webhook":
-            return self._via_webhook(text)
-        if self.channel == "app":
-            return self._via_app(text)
-        return self._via_lark(text)
+        results: dict[str, bool] = {}
+        for ch in self.channels:
+            if ch == "webhook":
+                results[ch] = self._via_webhook(text)
+            elif ch == "app":
+                results[ch] = self._via_app(text)
+            elif ch == "lark":
+                results[ch] = self._via_lark(text)
+        self.last_results = results
+        # 只要有一条通道送到就算通知成功：另一条挂了不该把整条消息吞掉
+        return any(results.values()) if results else False
 
     def _via_webhook(self, text: str) -> bool:
         if not self.webhook:
@@ -126,5 +136,6 @@ class Notifier:
     def _write_log(self, title: str, body: str, ok: bool) -> None:
         with self.log.open("a", encoding="utf-8") as f:
             f.write(json.dumps(
-                {"ts": time.time(), "title": title, "ok": ok, "body": body},
+                {"ts": time.time(), "title": title, "ok": ok,
+                 "results": getattr(self, "last_results", {}), "body": body},
                 ensure_ascii=False) + "\n")

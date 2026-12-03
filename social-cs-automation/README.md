@@ -8,8 +8,9 @@
 ## 0. 一句话
 
 机器人已经在全自动跑，但三件事让它「看起来像坏了」：同一批历史消息每 11 分钟被重新合并一次、
-客户答过的问题还在问、以及飞书通知走的是只能发不能收的群机器人（破甲）。
-这次把三处都改掉了，并在线上重启验证。
+客户答过的问题还在问、以及飞书通知只走「只能发不能收」的群机器人（破甲）。
+这次把三处都改掉了：破甲留作通知通道，任务入口换成能收发的自建应用（社交媒体物料机器人），
+目标平台为小红书 / 抖音 / 百度贴吧。线上已重启验证。
 
 ## 1. 同一批历史消息每 11 分钟被重新合并一次（会污染上下文）
 
@@ -66,25 +67,27 @@
 **修复**：`cs_bot.py` 新增 `_final_guard()`，在切段/发送之前对最终文本再查一遍
 （`stage.regressed` + `slots.duplicate_question`），命中就删掉那一句；删空了整条不发、直接标记已处理。
 
-## 3. 飞书通道「换人」：破甲只能发不能收
+## 3. 飞书通道：破甲只做通知，任务入口换成能收发的应用
 
-需求：`接破甲 但是那个机器人是只发信息 收不到信息的应用 那个进行换人`。
+CEO 口径（2026-12-03）：破甲 webhook `https://open.feishu.cn/open-apis/bot/v2/hook/14cbb84d-…`
+**只能发、收不到任务**，登记为「通知通道」；处理任务和对话走能收发的自建应用
+（「社交媒体物料机器人」，群里已有长连接）。目标平台：小红书 / 抖音 / 百度贴吧。
 
-**Before**：`notify.channel: webhook` —— 群机器人（破甲）只能往群里推，收不到任何回复，指令回不去。
+**实现**
 
-**修复**
+- `notify.py`：支持 `notify.channels` 多通道，逐通道发送、逐通道记结果；
+  任一通道送到就算通知成功（一条挂了不吞消息）。`webhook`（破甲）与 `app`（自建应用）并行。
+- `config.yaml`：`notify.channels: ["app", "webhook"]`；`agent.platforms` 补上 `tieba`，
+  三个目标平台齐了（小红书已跑通，抖音/贴吧走 DOM，仍标「待抓包校准」）。
+- 破甲不接任务：任务入口是 `scripts/feishu_taskd.py` 的长连接（同一个自建应用），
+  与通知通道共用身份，收进来的指令才回得去。
 
-- `notify.py`：新增 `channel: app` 通道，走自建应用（`notify.feishu_app`，本群已有长连接的
-  「社交媒体物料机器人」），**同一条连接能收能发**；`lark` / `webhook` 保留作回退。
-- `config.yaml`：`notify.channel` 从 `webhook` 改为 `app`（密钥不进仓库）。
-
-**After（真实发送）**
+**After（真实发送，两条通道都到）**
 
 ```
-[feishu] → **通知通道切换**
-_12-03 19:08_
-- 破甲只能发不能收，已换成能收发的应用（本群直达）。
-SENT_OK= True
+channels= ['app', 'webhook']
+[feishu] → **客服通道已登记**
+SENT_OK= True per-channel= {'app': True, 'webhook': True}
 ```
 
 ## 验证
@@ -112,8 +115,10 @@ SENT_OK= True
 
 ## 部署 / 回滚
 
-部署：把 `files/*.py`、`tests/test_cs.py` 覆盖到线上对应位置，`config.yaml` 的 `notify.channel` 改 `app`，
-重启 `python3 -u scripts/agent.py --platform xiaohongshu`（先 `kill -TERM` 旧进程，确认只有一个实例）。
+部署：把 `files/*.py`、`tests/test_cs.py` 覆盖到线上对应位置；`config.yaml` 的
+`notify.channels` 设为 `["app", "webhook"]`、`agent.platforms` 设为三个目标平台；
+重启 `python3 -u scripts/agent.py`（先 `kill -TERM` 旧进程，确认只有一个实例——
+线上出现过另一个会话用 `--platform xiaohongshu` 抢着重启，会把多平台实例顶掉）。
 
 回滚：`~/.dsh/state/superagent/xhs-automation` 下同目录的 `*.bak_*` / 本次改动前的 `/tmp` 备份，
 或把 `notify.channel` 改回 `webhook`；`processed` 表多出来不影响旧代码（旧代码不读它）。
@@ -122,4 +127,7 @@ SENT_OK= True
 
 - 没动登录、指纹、反检测相关逻辑；这次只修「消息处理与出口校验」。
 - 没改平台侧任何接口调用频次；轮询间隔仍是 45s。
-- 抖音（douyin）仍未校准（`签名函数不可用`），本次没碰。
+- 抖音、贴吧仍未抓包校准：抖音走 DOM（日志会提示「签名函数不可用，裸发」），
+  贴吧走 DOM（`/im/pcmsg`），都能启动但功能面没验证；要真跑通得先
+  `python scripts/probe.py --platform douyin|tieba --fill`。
+- 破甲只登记为通知通道，不接任务；任务入口是同一个自建应用的长连接（`scripts/feishu_taskd.py`）。
