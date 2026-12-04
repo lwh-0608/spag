@@ -651,7 +651,12 @@ class Coordinator:
         task.status = STATUS_DISPATCHED
         task.touch(self.clock())
         self.store.save_task(task)
-        self.transport.send_text(msg.chat_id, f"↩️ {task.id} 已重开，继续跟进。")
+        # 重开要真的再通知一次执行人，否则只是台账改了个状态
+        sent = dispatcher.dispatch_task(self.transport, self.cfg, task, msg.chat_id)
+        self.transport.send_text(
+            msg.chat_id,
+            f"↩️ {task.id} 已重开" + ("，已重新通知执行人。" if sent else "，但执行人没配上，需人工跟进。"),
+        )
 
     def _ack(self, msg: IncomingMessage, text: str) -> None:
         task = self._task_arg(msg, text)
