@@ -1,0 +1,9 @@
+# 本地运行产物，不进 git
+config.yaml
+deploy/coordinator-bot.env
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+.venv/
+__pycache__/
+*.pyc

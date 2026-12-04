@@ -1,0 +1,87 @@
+# 协调机器人配置样板（可提交；这里不放任何 secret）
+#
+# 复制成 config.yaml 后按注释替换占位符：
+#   cp config.example.yaml config.yaml
+# App Secret 只从环境变量读（app_secret_env 指向变量名），不要写进本文件。
+
+app_id: APP_ID
+app_secret_env: COORDINATOR_APP_SECRET
+
+owner_name: Levi
+
+# 机器人常驻的群（chat_id）。留空时会读 COORDINATOR_CHAT_ID / CHAT_ID。
+chats:
+  - CHAT_ID
+
+database: coordinator.sqlite3
+history_limit: 40
+dry_run: false
+
+# 能被派活的人。assignee 只有能在这里解析出 open_id 才会真的被 @ 到。
+members:
+  - key: levi
+    name: Levi
+    open_id: OWNER_OPEN_ID
+    roles: [owner]
+    skills: [决策, 商务, 客户]
+    capacity_hours: 6
+  - key: MEMBER_KEY
+    name: MEMBER_NAME
+    open_id: MEMBER_OPEN_ID
+    roles: [ROLE]
+    skills: [SKILL]
+    capacity_hours: 8
+
+# 被驱动的其他机器人，三种传输方式按优先级取第一个可用的：
+#   open_id      → 自建应用机器人，群里 @ 它下发
+#   dispatch_url → 我们自己的机器人，POST 任务 JSON（可加 HMAC 签名）
+#   webhook_url  → 群自定义机器人，直接以它的身份发消息
+#
+# role     岗位名（/岗位 与任务消息里显示）。
+# ack_mode 接单方式，决定巡检怎么催：
+#   ack     要求回 /ack，15 分钟没回重发，两次不接转「阻塞」并升级 owner；
+#   ticket  工单制机器人，回「已接单 <工单号>」即可，不做分钟级催办；
+#   manual  没有自动通道（无应用 ID / 服务不在线），只能人工转交，
+#           不进入自动派发，也不计入「未接单」；
+#   channel 只发不收的发信/通知通道（webhook、告警推送），不接任务。
+bots:
+  - key: BOT_KEY
+    name: BOT_NAME
+    open_id: BOT_OPEN_ID
+    role: 岗位名
+    ack_mode: ack
+    capabilities: [抓取, 报表, 推送]
+  - key: MANUAL_BOT_KEY
+    name: MANUAL_BOT_NAME
+    ack_mode: manual        # 人工转交位：可以没有 open_id / webhook
+    capabilities: [对外创新]
+  - key: CHANNEL_BOT_KEY
+    name: CHANNEL_BOT_NAME
+    ack_mode: channel       # 只发不收：只用来推送，不接任务
+    capabilities: [通知, 告警]
+
+policy:
+  owner_open_id: OWNER_OPEN_ID
+  # 这些类型的任务一律等授权：decision=拍板类，external=对外沟通/发布
+  require_approval_kinds: [decision, external]
+  # 超过这个工时的任务也不自动派发
+  max_auto_hours: 4
+  risky_keywords: [对外, 客户, 报价, 合同, 付款, 工资, 权限, 上线, 发布, 删除, 法务, 解约]
+  # 授权超时：先提醒一次，两倍时间后转「过期」
+  approval_timeout_minutes: 240
+  max_tasks_per_cycle: 6
+
+llm:
+  # 关掉也能用：规则 planner 会按技能命中 + 在手负载做分配
+  enabled: false
+  base_url: https://api.deepseek.com/v1
+  model: deepseek-chat
+  api_key_env: LLM_API_KEY
+  temperature: 0.2
+  timeout_seconds: 60
+
+schedule:
+  daily_plan_at: "09:30"          # 工作日到点按在手任务生成今日安排
+  sweep_minutes: 5                # 巡检间隔：逾期提醒、接单催办、授权催办（要小于 ack_timeout_minutes）
+  weekly_summary_at: "fri 18:00"  # 周报
+  workdays: [1, 2, 3, 4, 5]       # 1=周一

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  com.levi.coordinator-bot — 协调机器人 launchd 常驻模板
+
+  安装前必须替换两处绝对路径（launchd 不展开 ~ 和环境变量）：
+    [REPO] → 仓库根目录，例：/Users/levi/src/spag
+    [HOME] → 用户主目录，例：/Users/levi
+
+  安装：
+    mkdir -p ~/Library/LaunchAgents ~/Library/Logs
+    sed -e "s#\[REPO\]#$PWD/..#g" -e "s#\[HOME\]#$HOME#g" \
+      deploy/com.levi.coordinator-bot.plist \
+      > ~/Library/LaunchAgents/com.levi.coordinator-bot.plist
+    plutil -lint ~/Library/LaunchAgents/com.levi.coordinator-bot.plist
+    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.levi.coordinator-bot.plist
+
+  卸载：
+    launchctl bootout gui/$(id -u)/com.levi.coordinator-bot
+
+  日志：
+    tail -f ~/Library/Logs/coordinator-bot.log
+
+  Secret 不写在本文件里：进程由 scripts/run.sh 启动，它 source
+  deploy/coordinator-bot.env（chmod 600、已 gitignore），再 exec 解释器。
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.levi.coordinator-bot</string>
+
+    <!-- 用 scripts/run.sh 包一层：它是唯一读 deploy/coordinator-bot.env 的地方，
+         所以本 plist 里不出现任何凭证，删了也不会漏 secret。 -->
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/sh</string>
+        <string>[REPO]/coordinator-bot/scripts/run.sh</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>[REPO]/coordinator-bot</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONUNBUFFERED</key>
+        <string>1</string>
+        <key>COORDINATOR_CONFIG</key>
+        <string>[REPO]/coordinator-bot/config.yaml</string>
+    </dict>
+
+    <key>RunAtLoad</key>
+    <true/>
+
+    <key>KeepAlive</key>
+    <true/>
+
+    <key>ThrottleInterval</key>
+    <integer>10</integer>
+
+    <key>ProcessType</key>
+    <string>Background</string>
+
+    <key>StandardOutPath</key>
+    <string>[HOME]/Library/Logs/coordinator-bot.log</string>
+
+    <key>StandardErrorPath</key>
+    <string>[HOME]/Library/Logs/coordinator-bot.log</string>
+</dict>
+</plist>
