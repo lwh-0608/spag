@@ -377,11 +377,26 @@ def _bot_payload(cfg: Config, bot: Bot, task: Task) -> Dict[str, Any]:
 
 
 def dispatch_task(transport: Transport, cfg: Config, task: Task, chat_id: str) -> bool:
-    """派发单条任务。返回是否发出去。"""
+    """派发单条任务。返回是否发出去。
+
+    派给总组长（飞书 CLI）时不能只发群消息：那个会话收不到机器人之间的 @，
+    必须落进它的收件箱，工作项才算真的送达。
+    """
 
     target = resolve_target(cfg, task.assignee)
     if target is None:
         return False
+
+    if isinstance(target, Bot) and cfg.lead_key and target.key == cfg.lead_key:
+        from . import inbox
+
+        path = inbox.deliver(cfg.lead_inbox_dir, task, source="coordinator")
+        transport.send_text(
+            chat_id,
+            f"📬 {task.id} 已投递总组长收件箱（{path.name}）；"
+            f"他开工时会先读收件箱，不需要在群里再 @ 一次。",
+        )
+        return True
 
     if isinstance(target, Bot):
         if not target.assignable():

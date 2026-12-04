@@ -147,6 +147,9 @@ class Config:
     self_open_ids: List[str] = field(default_factory=list)
     # 把其他机器人在话题里的回复转贴到主群
     relay_thread_replies: bool = True
+    # 总组长是「人机混合」会话，收不到机器人之间的 @ 消息：
+    # 派给它的任务改写入这个收件箱目录，由 CLI 会话在每次开工时读取。
+    lead_inbox_dir: str = "~/.coordinator-bot/inbox"
 
     # ---- 查询辅助 ----
 
@@ -275,6 +278,7 @@ def load_config(path: Optional[str] = None, env: Optional[Dict[str, str]] = None
         lead_key=str(raw.get("lead_key") or ""),
         self_open_ids=[str(x) for x in (raw.get("self_open_ids") or [])],
         relay_thread_replies=bool(raw.get("relay_thread_replies", True)),
+        lead_inbox_dir=str(raw.get("lead_inbox_dir") or "~/.coordinator-bot/inbox"),
         members=[
             Member(
                 key=str(m["key"]),

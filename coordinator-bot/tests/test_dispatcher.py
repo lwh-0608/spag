@@ -181,6 +181,29 @@ class DispatchTest(unittest.TestCase):
         self.assertEqual(sent, ["T-1203-01", "T-1203-02"])
 
 
+class LeadInboxTest(unittest.TestCase):
+    """派给总组长不能只发群消息：必须落进它的收件箱。"""
+
+    def test_dispatch_to_lead_writes_inbox_file(self):
+        import tempfile
+        from pathlib import Path
+
+        cfg = make_config()
+        cfg.lead_key = "notify-bot"
+        cfg.lead_inbox_dir = tempfile.mkdtemp()
+        transport = DryRunTransport()
+        ok = dispatcher.dispatch_task(
+            transport, cfg, task(assignee="notify-bot"), "oc_test"
+        )
+        self.assertTrue(ok)
+        path = Path(cfg.lead_inbox_dir) / f"T-1203-01.json"
+        self.assertTrue(path.exists())
+        payload = __import__("json").loads(path.read_text())
+        self.assertEqual(payload["task_id"], "T-1203-01")
+        self.assertIn("how_to_report", payload)
+        self.assertIn("收件箱", transport.texts()[-1])
+
+
 class ThreadReplyTest(unittest.TestCase):
     def test_reply_target_is_recorded(self):
         from coordinator.transport import current_reply_target, set_reply_target
