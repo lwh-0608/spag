@@ -20,10 +20,11 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 from jfc_theme import (  # noqa: E402
-    page, head, kpi, table, note, esc,
+    page, head, kpi, table, note, esc, donut, columns, range_bar,
+    BLUE, BLUE_D, BLUE_L, GOLD, GREY,
 )
 
-VERSION = "v1.0"
+VERSION = "v1.1"
 ISSUE_DATE_EN = "December 7, 2026"
 ISSUE_DATE_CN = "2026 年 12 月 7 日"
 EMAIL = "jfc.consulting@outlook.com"
@@ -31,7 +32,7 @@ PHONE = "+86 135 3406 5454"
 ADDR_EN = "Unit 408, No. 1 Kaixiang Road, Nansha, Guangzhou, China"
 ADDR_CN = "广州南沙区凯翔路 1 号 408 房"
 FOOT = "JFC PILLAR 3 · WORKED EXAMPLES"
-TOTAL = 15
+TOTAL = 17
 
 
 # ── 共用小组件 ─────────────────────────────────────────────────────────────
@@ -137,7 +138,9 @@ TOC = [
     ("05", "3.4 高管演讲与包容性表达", "3.4 Executive Presentation & Inclusive Messaging", "10–11"),
     ("06", "3.5 任务型商业解决方案 · B2TS", "3.5 Task-Based Business Solutions · via B2TS", "12–13"),
     ("07", "五项服务交付总表", "Delivery Summary · All Five Services", "14"),
-    ("08", "组合路径与下一步", "Bundling and Next Steps", "15"),
+    ("08", "数据视图 · 组合与阶段构成", "Data View · Portfolio and Phase Mix", "15"),
+    ("09", "数据视图 · 价格带与交付周期", "Data View · Price Bands and Cycle", "16"),
+    ("10", "组合路径与下一步", "Bundling and Next Steps", "17"),
 ]
 
 
@@ -903,6 +906,162 @@ def summary() -> str:
 
 
 # ── 15 组合与下一步 ────────────────────────────────────────────────────────
+
+# ── 15 数据视图 I：组合与阶段构成 ───────────────────────────────────────────
+def stat_rows(rows: list[tuple[str, str, str]]) -> str:
+    body = ""
+    for k, en, cn in rows:
+        body += (f'<div style="display:flex;justify-content:space-between;align-items:baseline;'
+                 f'gap:2mm;padding:1.05mm 0;border-bottom:.2mm solid #DCE3EC">'
+                 f'<div style="font-size:7.1pt;color:#5B6779;line-height:1.3">{esc(en)}'
+                 f'<span style="display:block;font-size:7pt;color:#1B2A4A">{esc(cn)}</span></div>'
+                 f'<div style="font-size:9.4pt;font-weight:700;color:#1E5FA8;white-space:nowrap">{esc(k)}</div>'
+                 f'</div>')
+    return body
+
+
+def block_title(en: str, cn: str) -> str:
+    return (f'<div style="font-size:9pt;font-weight:700;color:#1B2A4A;line-height:1.25">{esc(en)}'
+            f'<span style="display:block;font-size:7.9pt;color:#5B6779;font-weight:500">{esc(cn)}</span></div>')
+
+
+def dataview_mix() -> str:
+    pillar_cols = [
+        ("Pillar 1", "全球准备", 3, BLUE),
+        ("Pillar 2", "职业发展", 4, BLUE_D),
+        ("Pillar 3", "中小企业", 5, GOLD),
+        ("Pillar 4", "供应链核验", 1, BLUE_L),
+    ]
+    items = [
+        ("3.1 People & Culture Academy", "人员与文化学院", 3, "#1E5FA8"),
+        ("3.2 Inclusive Teacher Training", "包容性教师培训", 5, "#C8963E"),
+        ("3.3 Climate & VPV Roadmap", "氛围与 VPV 路线图", 4, "#123C6E"),
+        ("3.4 Executive Presentation", "高管演讲与表达", 3, "#1E5FA8"),
+        ("3.5 Task-Based · B2TS", "任务型解决方案", 0, "#8A94A3"),
+    ]
+    bar_rows = "".join(
+        f'<div class="bar-row compact" style="grid-template-columns:50mm 1fr 22mm">'
+        f'<div class="name">{esc(en)}<span class="cn">{esc(cn)}</span></div>'
+        f'<div class="track"><div class="fill" style="width:{v / 5 * 100:.0f}%;background:{c}"></div></div>'
+        f'<div class="val">{(str(v) + " 条") if v else "订阅"}</div></div>'
+        for en, cn, v, c in items
+    )
+    inner = f'''<div class="pad">
+  {head("15", "DATA VIEW · 数据视图", "Portfolio and Phase Mix", "组合与阶段构成", cn_block=True)}
+  <p class="en">Three readings of the same 13-service portfolio: how much of it can be delivered on a business licence alone, where Pillar 3 sits by count, and how many price-sheet items each service needs to be quoted.</p>
+  <p class="cn">同一套 13 项服务的三个读数：多少项仅凭营业执照即可交付、支柱三按数量排在哪、以及每项服务要用多少条价表条目才报得出价。</p>
+
+  <div class="grid2" style="margin:0 0 3.4mm;align-items:stretch">
+    <div class="card" style="display:flex;flex-direction:column">
+      <div style="display:flex;gap:5mm;align-items:center">
+        {donut([(92, BLUE), (8, GOLD)], "92%", "IC coverage", size_mm=40)}
+        <div>
+          {block_title("Phase mix", "13 项服务的阶段构成")}
+          <div class="cap" style="margin-top:1.4mm">Blue 12 IC · gold 1 EC<br>蓝 12 项 IC，金 1 项 EC</div>
+        </div>
+      </div>
+      <div style="margin-top:2.6mm">{stat_rows([
+          ("13", "core services in total", "核心服务合计"),
+          ("12", "deliverable on the business licence alone", "仅凭营业执照即可交付"),
+          ("1", "EC leg, referred to a licensed partner", "EC 一段，转介持牌伙伴"),
+      ])}</div>
+    </div>
+    <div class="card">
+      {block_title("Services per pillar", "四大支柱的服务数")}
+      <div class="cap" style="margin:1.4mm 0 2mm">13 core services, 3 / 4 / 5 / 1<br>13 项核心服务按 3 / 4 / 5 / 1 分布</div>
+      {columns(pillar_cols, max_v=5, height_mm=30)}
+      <div class="cap" style="margin-top:2mm">Pillar 3 holds 5 of 13 — 38% of the portfolio, and the only pillar with an EC item.<br>支柱三占 13 项中的 5 项——组合的 38%，也是唯一含 EC 项的支柱。</div>
+    </div>
+  </div>
+
+  <div class="grid2" style="align-items:stretch;margin-bottom:3.2mm">
+    <div class="card" style="display:flex;flex-direction:column">
+      <div style="display:flex;gap:5mm;align-items:center">
+        {donut([(80, BLUE), (20, GOLD)], "80%", "IC only", size_mm=34)}
+        <div>
+          {block_title("Pillar 3 in detail", "支柱三内部构成")}
+          <div class="cap" style="margin-top:1.4mm">4 of 5 IC-only; 3.2 is IC + EC<br>5 项中 4 项仅 IC，3.2 为 IC + EC</div>
+        </div>
+      </div>
+      <div style="margin-top:2.4mm">{stat_rows([
+          ("5", "services in Pillar 3", "支柱三服务数"),
+          ("4", "IC-only", "仅 IC"),
+          ("1", "IC + EC (3.2, classroom referred out)", "IC + EC（3.2，课堂转介）"),
+      ])}</div>
+    </div>
+    <div class="card">
+      {block_title("Price-sheet items needed to quote", "报价所需的价表条目数")}
+      <div class="cap" style="margin:1.4mm 0 2.2mm">More items means a longer quotation, not necessarily a higher price<br>条目多意味着报价单更长，不必然更贵</div>
+      {bar_rows}
+    </div>
+  </div>
+
+  <div class="note">
+    <div class="t">What the shape tells a salesperson · 这张图对销售的用处</div>
+    <div class="en">92% of the portfolio needs no school licence, so time-to-quote is a licensing question only for 3.2. Inside Pillar 3, 3.2 carries the widest quotation (five items) and 3.5 has no price-sheet line at all — it is subscription-priced, so never quote it from this table.</div>
+    <div class="cn">组合里 92% 的服务不需要办学许可，所以「多快能报价」只在 3.2 上受许可约束。支柱三内部，3.2 的报价单最宽（五条），3.5 根本没有价表条目——它按订阅计价，不要照这张表报。</div>
+  </div>
+</div>'''
+    return page(inner, num=15, total=TOTAL, footer_text=FOOT)
+
+
+# ── 16 数据视图 II：价格带与交付周期 ───────────────────────────────────────
+def dataview_price() -> str:
+    bands = [
+        ("#23 DEI for Employers", "面向雇主的 DEI", 48, 88, GOLD),
+        ("#19 DEI Problems (assessment)", "识别并纠正 DEI 问题", 35, 68, BLUE_D),
+        ("#8 Employee Training", "员工培训（企业内训）", 38, 68, BLUE),
+        ("#10 HR Training", "人力资源培训", 18, 32, BLUE),
+        ("#9 Employee Management", "员工管理辅导", 15.8, 28, BLUE),
+        ("#24 Presentation Assistance", "演示辅导", 9.8, 18, BLUE),
+        ("#11 Lesson Development", "互动式课程开发", 8.8, 15.8, BLUE_L),
+        ("#14 Differentiated Teaching", "差异化与包容性教学", 7.8, 13.8, BLUE_L),
+        ("#15 Assessment for Learning", "形成性评价", 6.8, 11.8, BLUE_L),
+    ]
+    bars = "".join(range_bar(en, cn, lo, hi, 88, unit="k", color=c) for en, cn, lo, hi, c in bands)
+    cyc = [
+        ("3.1 Academy", "文化学院", 8, BLUE),
+        ("3.2 Training", "教师培训", 12, GOLD),
+        ("3.3 Climate", "氛围路线图", 12, BLUE_D),
+        ("3.4 Presentation", "高管演讲", 6, BLUE),
+        ("3.5 B2TS", "按月循环", 4, BLUE_L),
+    ]
+    inner = f'''<div class="pad">
+  {head("16", "DATA VIEW · 数据视图", "Price Bands and Delivery Cycle", "价格带与交付周期", cn_block=True)}
+  <p class="en">Every figure below is read off the 2026 price sheet and the method pages of this book — no estimate is introduced. The band chart places each anchor item on one scale; the column chart gives the longest cycle we commit to per service.</p>
+  <p class="cn">下面每个数字都取自 2026 价表与本书的办法页，没有引入估算。区间图把每条锚点条目放在同一量程上；柱状图给出每项服务我们敢承诺的最长周期。</p>
+
+  <div class="card" style="margin:0 0 3.2mm">
+    {block_title("Tier 1 monthly bands · CNY thousands", "一线城市月费区间 · 千元")}
+    <div class="cap" style="margin:1.4mm 0 2.4mm">3–6 month contract; single workshops +20%–35%; three or more items from one category −10%–15%. Bars start at the lower bound.<br>按 3–6 个月合同；单次工作坊上浮 20%–35%；同一类别三项及以上降 10%–15%。条形起点为下限。</div>
+    {bars}
+  </div>
+
+  <div class="grid2" style="margin-bottom:3mm;align-items:stretch">
+    <div class="card">
+      {block_title("Longest cycle we commit to", "我们承诺的最长周期（周）")}
+      <div class="cap" style="margin:1.4mm 0 2mm">3.5 runs on a monthly cycle, shown as 4 weeks<br>3.5 按月循环，此处按 4 周计</div>
+      {columns(cyc, max_v=12, height_mm=26, unit="")}
+    </div>
+    <div class="card">
+      {block_title("Three readings", "三个读数")}
+      <div style="margin-top:1.6mm">{check_list([
+          ("01", "单条最高区间是 #23（¥48k–88k），落在 3.3 的大企业项目上", "The widest single band is #23 at ¥48k–88k, used on large-enterprise 3.3 work."),
+          ("02", "3.2 条目最多（5 条）、周期最长（12 周），是最重的 IC 项目", "3.2 carries the most items (five) and the longest cycle (12 weeks) — the heaviest IC project."),
+          ("03", "3.5 无价表条目：按订阅计价，比价参照 #8 与 #10", "3.5 has no price-sheet line: subscription pricing, compared against #8 and #10."),
+      ])}</div>
+    </div>
+  </div>
+
+  <div class="note red">
+    <div class="t">How not to misuse this page · 这一页不要怎么用</div>
+    <div class="en">A band is not a quotation. The bar shows where an item sits, not what a client will pay: scope, tier city and term all move the number. Never read two bars as a price comparison between services — 3.2 and 3.3 are priced from different item sets.</div>
+    <div class="cn">区间不是报价。条形表示条目落在哪一档，不表示客户会付多少：范围、城市档位、合同期都会移动这个数。不要把两根条形的长短读成两项服务的价差——3.2 与 3.3 用的是不同的条目组合。</div>
+  </div>
+</div>'''
+    return page(inner, num=16, total=TOTAL, footer_text=FOOT)
+
+
 def next_steps() -> str:
     bundles = [
         ("01", "SME Starter · 3.1 + 3.5", "中小企业起步包",
@@ -982,9 +1141,9 @@ def next_steps() -> str:
     <div class="en" style="margin-top:1mm;color:#123C6E;font-weight:700">{EMAIL} · {PHONE}</div>
   </div>
 </div>'''
-    return page(inner, num=15, total=TOTAL, footer_text=FOOT)
+    return page(inner, num=17, total=TOTAL, footer_text=FOOT)
 
 
 PAGES = [cover, contents, howto, s31_cases, s31_method, s32_cases, s32_method,
          s33_cases, s33_method, s34_cases, s34_method, s35_cases, s35_method,
-         summary, next_steps]
+         summary, dataview_mix, dataview_price, next_steps]

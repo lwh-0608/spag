@@ -373,6 +373,74 @@ def note(title_en: str, en: str, cn: str, tone: str = "") -> str:
             f'<div class="en">{esc(en)}</div><div class="cn">{esc(cn)}</div></div>')
 
 
+def donut(segments: list[tuple[float, str]], label: str, sub: str,
+          size_mm: float = 32.0) -> str:
+    """多段环图 / 饼图（矢量·可回读）。segments = [(百分比, 颜色), …]，合计 100。"""
+    r, c = 20.0, 25.0
+    circ = 2 * 3.14159265 * r
+    parts = ""
+    acc = 0.0
+    for pct, color in segments:
+        dash = circ * pct / 100.0
+        gap = circ - dash
+        parts += (f'<circle cx="{c}" cy="{c}" r="{r}" fill="none" stroke="{color}" stroke-width="9" '
+                  f'stroke-dasharray="{dash:.2f} {gap:.2f}" stroke-dashoffset="{-acc / 100 * circ:.2f}" '
+                  f'transform="rotate(-90 {c} {c})"/>')
+        acc += pct
+    return f'''<svg viewBox="0 0 50 50" width="{size_mm}mm" height="{size_mm}mm">
+  <circle cx="{c}" cy="{c}" r="{r}" fill="none" stroke="#EDF1F7" stroke-width="9"/>
+  {parts}
+  <text x="{c}" y="{c - 0.6}" text-anchor="middle" font-size="8" font-weight="700"
+        fill="{NAVY}" font-family="Helvetica Neue, Arial">{esc(label)}</text>
+  <text x="{c}" y="{c + 4}" text-anchor="middle" font-size="3" fill="{GREY}"
+        font-family="Helvetica Neue, Arial">{esc(sub)}</text>
+</svg>'''
+
+
+def columns(rows: list[tuple[str, str, float, str]], max_v: float,
+            height_mm: float = 34.0, unit: str = "") -> str:
+    """柱状图：rows = [(英文标签, 中文标签, 值, 颜色)]；柱高按 max_v 归一。"""
+    cells = ""
+    for en, cn, v, color in rows:
+        h = max(0.0, min(100.0, v / max_v * 100)) if max_v else 0
+        cells += (
+            f'<div style="flex:1 1 0;display:flex;flex-direction:column;justify-content:flex-end;'
+            f'align-items:center;gap:0">'
+            f'<div style="font-size:8pt;font-weight:700;color:{color};margin-bottom:1mm">{esc(_fmtnum(v))}{esc(unit)}</div>'
+            f'<div style="width:58%;height:{height_mm * h / 100:.1f}mm;background:{color};'
+            f'border-radius:1mm 1mm 0 0"></div>'
+            f'<div style="width:100%;text-align:center;font-size:6.6pt;color:{INK};line-height:1.3;'
+            f'margin-top:1.4mm;padding-top:1mm;border-top:.2mm solid {LINE}">{esc(en)}'
+            f'<span style="display:block;color:{GREY};font-size:6.3pt">{esc(cn)}</span></div>'
+            f'</div>'
+        )
+    return (f'<div style="display:flex;align-items:flex-end;gap:3mm;height:{height_mm + 16}mm">'
+            f'{cells}</div>')
+
+
+def range_bar(name_en: str, name_cn: str, lo: float, hi: float, max_v: float,
+              unit: str = "", color: str = BLUE) -> str:
+    """区间条形：在统一量程上画出 下限—上限 的一段（价表区间用）。"""
+    left = max(0.0, min(100.0, lo / max_v * 100))
+    width = max(0.6, min(100.0 - left, (hi - lo) / max_v * 100))
+    return (
+        f'<div style="display:grid;grid-template-columns:44mm 1fr 26mm;gap:2.4mm;'
+        f'align-items:center;margin-bottom:1.7mm">'
+        f'<div style="font-size:7.3pt;color:{INK};line-height:1.28">{esc(name_en)}'
+        f'<span style="display:block;font-size:6.7pt;color:{GREY}">{esc(name_cn)}</span></div>'
+        f'<div style="height:3.6mm;background:#EDF1F7;border-radius:1.8mm;position:relative">'
+        f'<div style="position:absolute;left:{left:.1f}%;width:{width:.1f}%;top:0;bottom:0;'
+        f'background:{color};border-radius:1.8mm"></div></div>'
+        f'<div style="font-size:7pt;color:{INK};font-weight:700;text-align:right;white-space:nowrap">'
+        f'{esc(_fmtnum(lo))}–{esc(_fmtnum(hi))}{esc(unit)}</div>'
+        f'</div>'
+    )
+
+
+def _fmtnum(v: float) -> str:
+    return f"{v:g}"
+
+
 def ring(pct: float, label: str, sub: str) -> str:
     """SVG 环图（矢量、无渐变，打印稳定）"""
     r, c = 20.0, 25.0
