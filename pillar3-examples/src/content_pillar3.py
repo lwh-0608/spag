@@ -392,8 +392,8 @@ def s32_cases() -> str:
              "IC leg: a curriculum framework with three-tier tasks, a four-dimension formative rubric, a 60-line bilingual classroom language bank, four teacher workshops and two lesson co-reviews. Classroom practice is referred to a licensed partner."),
             ("Decision", "中心负责人 + 教学主管；两轮会谈，认证时间表是决定性因素",
              "Centre owner plus academic head; two meetings, with the accreditation timetable deciding it."),
-            ("Price", "价表 #14 差异化教学与包容性教学 + #15 形成性评价 + #21 面向教师的 DEI；同类别三项",
-             "Price sheet #14 plus #15 plus #21 — three from one category."),
+            ("Price", "价表 #14 差异化教学与包容性教学 + #15 形成性评价（同属教师培训类别两项）+ #21 面向教师的 DEI（DEI 类别）；按项目计价",
+             "Price sheet #14 and #15 (two from the teacher-training category) plus #21 DEI for Teachers (DEI category); priced per project."),
             ("Test", "每名教师独立写出一份三层差异化教案；两名评审对同一课例的评分差不超过一档",
              "Every teacher writes one three-tier lesson plan; two raters score the same lesson within one band."),
         ], color="#1E5FA8")
@@ -411,8 +411,8 @@ def s32_cases() -> str:
              "IC leg: a five-dimension, eighteen-indicator framework; three-tier rubrics; a stage-specific language bank; two trainer-certification cohorts of 12; monthly remote coaching for six campuses. Classroom teaching and marking stay with the group's licensed entities or a licensed partner."),
             ("Decision", "集团教研院发起，校区校长联席会通过，法务核对许可边界后才签",
              "Group research institute initiates; the campus principal council approves; legal checks the licensing boundary before signature."),
-            ("Price", "价表 #14 + #15 + #11 + #12 + #21，五项同类别，享 10%–15% 折扣，按两个学期分摊",
-             "Price sheet #14, #15, #11, #12 and #21 — five from one category, so the 10%–15% discount applies, spread over two semesters."),
+            ("Price", "价表 #14 + #15 + #11 + #12（教师培训类别四项，达三项门槛，享 10%–15% 折扣）+ #21 面向教师的 DEI；按两个学期分摊",
+             "Price sheet #14, #15, #11 and #12 — four from the teacher-training category, past the three-item threshold for the 10%–15% discount — plus #21 DEI for Teachers; spread over two semesters."),
             ("Test", "24 名教研院讲师通过认证；跨校区量规一致性达 80% 课例；集团能自行开出第三批认证",
              "24 institute trainers certified; rubric agreement across campuses on 80% of observed lessons; the group runs the third cohort itself."),
         ], color="#C8963E")
@@ -628,8 +628,8 @@ def s34_cases() -> str:
              "One day of story restructuring, the deck cut to 20 pages over three rounds, a cross-cultural audience check (data first, plain, no hype), two recorded rehearsals and a ten-question Q&A drill; studio time as an add-on."),
             ("Decision", "创始人直接决定；海外销售负责人给受众信息",
              "The founder decides; the export sales lead supplies the audience picture."),
-            ("Price", "价表 #24 演示辅导（两个月）+ #5 商务英语 + #4 文化意识与礼仪；同类别三项",
-             "Price sheet #24 over two months, plus #5 Business English and #4 Cultural Awareness — three from one category."),
+            ("Price", "价表 #24 演示辅导（两个月，演示类）+ #5 商务英语 + #4 文化意识与礼仪（同属英语咨询类别两项，达门槛前先看类别）",
+             "Price sheet #24 over two months (presentation category), plus #5 Business English and #4 Cultural Awareness (two from the English-consulting category)."),
             ("Test", "时长 18 分钟 ±1；前 30 秒的主张能被五位听众复述一致；10 个问题都有准备好的答案",
              "Runs 18 minutes within one; five listeners repeat the opening claim the same way; all ten questions have answers."),
         ], color="#1E5FA8")
@@ -647,8 +647,8 @@ def s34_cases() -> str:
              "Two one-to-ones per executive, one message house (a claim, three pillars, nine proofs), a twelve-country audience map, a 30-question crisis bank graded by sensitivity, two rehearsals with interpreters, and a speaker handbook."),
             ("Decision", "CEO 办公室发起，IR 与法务对数字与口径有一票否决；传播部执行",
              "The CEO office initiates; IR and legal hold a veto on numbers and wording; comms executes."),
-            ("Price", "价表 #24 按八人两次计价 + #23 面向雇主的 DEI（叙事与包容表达）+ #4；同类别三项，享折扣",
-             "Price sheet #24 priced for eight executives twice over, plus #23 for narrative and inclusive messaging and #4; three from one category, discount applies."),
+            ("Price", "价表 #24 按八人两次计价 + #23 面向雇主的 DEI（叙事与包容表达）+ #4 文化意识；三项分属三类，折扣按各自类别判断",
+             "Price sheet #24 priced for eight executives twice over, plus #23 for narrative and inclusive messaging and #4 Cultural Awareness; three categories, so any discount is judged per category."),
             ("Test", "八人共用一套 message house；30 问全覆盖且法务签字；彩排后每人时长误差 ≤1 分钟",
              "One shared message house across eight; all 30 questions covered and signed off by legal; each speaker within a minute of target."),
         ], color="#C8963E")
