@@ -94,5 +94,8 @@ soffice --headless --convert-to pdf --outdir deliverables "deliverables/JFC服�
   - 清单消息（post）`om_x100b7e4c6c41bcb8c0ba68a4e75cbbe`
   - `JFC服务组合_演示版.pptx` `om_x100b7e4c6c1d10a4dd30a1430f6ce3f`
   - `JFC服务组合_演示版_预览.pdf` `om_x100b7e4c6dd80cacc424b0b0a506457`
-- 2026-12-08 14:4x 文字修订 v4（中英同号 + 3.5pt 间隔；配色沿用 v3 的蓝/深蓝/琥珀/珊瑚，未再引入绿色）：已发同一飞书群。
+- 2026-12-08 14:52 文字修订 v4（中英同号 + 3.5pt 间隔；配色沿用 v3 的蓝/深蓝/琥珀/珊瑚，未再引入绿色）：
+  - 清单消息（post）`om_x100b7e4e2446f0b4c4a5579e8c47736`
+  - `JFC服务组合_演示版.pptx` `om_x100b7e4e247c40acc366160d105ab97`
+  - `JFC服务组合_演示版_预览.pdf` `om_x100b7e4e2410d8a8c0a036d94cd5f03`
 - 本目录与 `~/Desktop/JFC_Output/02_演示文稿/` 各存一份成品。
