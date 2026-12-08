@@ -1,0 +1,3 @@
+# 原图不入库（可按 assets/photos/SOURCES.md 的 Pexels ID 重新下载）
+assets/photos/raw_*.jpg
+__pycache__/
