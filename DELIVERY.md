@@ -74,8 +74,12 @@ soffice --headless --convert-to pdf --outdir deliverables "deliverables/JFC服�
   - `JFC服务组合_演示版.pptx` `om_x100b7e43cc6d3ca8c086502a692545b`
   - `JFC服务组合_演示版_预览.pdf` `om_x100b7e43cc3cb8acc06a5bd3f1b5360`
   - 另有一条同名 PPTX 重复上传（`om_x100b7e43cc8670a8dd5291fd35128b0`），内容相同，可忽略或撤回。
-- 2026-12-08 11:57 配色修订版已发同一飞书群（骨架/文字/数据未动，仅换色）：
+- 2026-12-08 11:57 配色修订 v2（青色章节版，已被 12:06 v3 取代）：
   - 清单消息（post）`om_x100b7e4c4f9024a8df2d3ff8a29354f`
   - `JFC服务组合_演示版.pptx` `om_x100b7e4c4f5b0d00de65579301b149e`
   - `JFC服务组合_演示版_预览.pdf` `om_x100b7e4c4f1490acc309fbb95522dd2`
+- 2026-12-08 12:06 配色修订 v3（去绿色页面 + 饼图数字对比）已发同一飞书群：
+  - 清单消息（post）`om_x100b7e4c6c41bcb8c0ba68a4e75cbbe`
+  - `JFC服务组合_演示版.pptx` `om_x100b7e4c6c1d10a4dd30a1430f6ce3f`
+  - `JFC服务组合_演示版_预览.pdf` `om_x100b7e4c6dd80cacc424b0b0a506457`
 - 本目录与 `~/Desktop/JFC_Output/02_演示文稿/` 各存一份成品。
