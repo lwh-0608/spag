@@ -1,0 +1,5 @@
+qa/render/
+qa/zoom/
+__pycache__/
+*.pyc
+qa/zoom-*.png
