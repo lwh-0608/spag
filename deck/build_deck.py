@@ -22,11 +22,11 @@ import jfc_charts as C  # noqa: E402
 import jfc_deck as D  # noqa: E402
 from jfc_deck import (AMBER, AMBER_D, AMBER_L, AMBER_PALE, BLUE, BLUE_D,  # noqa: E402
                       BLUE_L, BLUE_PALE, CARD, CORAL, CORAL_D, CORAL_L,
-                      CORAL_PALE, INK, INK_BG, INK_SOFT, JADE, JADE_D, JADE_L,
-                      JADE_PALE, LINE, MARGIN, MUTED, PAPER, TEAL, TEAL_D,
-                      TEAL_L, TEAL_PALE, WHITE, W, H, badge, card, chip,
-                      eyebrow, footer, grad_rect, h1, hline, kpi, mix, note,
-                      pair, photo, rect, shade, single, textbox, tint, vline)
+                      CORAL_PALE, INK, INK_BG, INK_SOFT, LINE, MARGIN, MUTED,
+                      PAPER, TEAL, TEAL_D, TEAL_L, TEAL_PALE, WHITE, W, H,
+                      badge, card, chip, eyebrow, footer, grad_rect, h1,
+                      hline, kpi, mix, note, pair, photo, rect, shade, single,
+                      textbox, tint, vline)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PH = os.path.join(HERE, "..", "assets", "photos")
@@ -35,11 +35,11 @@ OUT = os.path.join(HERE, "..", "deliverables", "JFC服务组合_演示版.pptx")
 TOTAL = 16
 PHOTO_FX = {"divider2.jpg": 0.70, "divider1.jpg": 0.45}
 
-# 每页的色彩身份：I 蓝 · II 青绿 · III 琥珀 · IV 珊瑚
+# 每页的色彩身份：I 蓝 · II 深蓝 · III 琥珀 · IV 珊瑚
 PAGE_COLOR = {1: BLUE, 2: BLUE, 3: BLUE, 4: BLUE, 5: BLUE, 6: BLUE, 7: BLUE,
-              8: JADE, 9: BLUE, 10: JADE, 11: AMBER, 12: CORAL,
-              13: JADE, 14: AMBER, 15: CORAL, 16: CORAL}
-DEEP = {BLUE: BLUE_D, JADE: JADE_D, AMBER: AMBER_D, CORAL: CORAL_D}
+              8: BLUE_D, 9: BLUE, 10: BLUE_D, 11: AMBER, 12: CORAL,
+              13: BLUE_D, 14: AMBER, 15: CORAL, 16: CORAL}
+DEEP = {BLUE: BLUE_D, BLUE_D: INK_BG, AMBER: AMBER_D, CORAL: CORAL_D}
 SECTIONS = {
     1: ("cover", "封面"),
     2: ("contents", "目录"),
@@ -76,7 +76,7 @@ def color_strip(s, y, h=0.075):
     """页脚的四色小条：把品牌色系一次说完，用在封面与结尾。"""
     n = 4
     w = W / n
-    for i, c in enumerate((BLUE, JADE, AMBER, CORAL)):
+    for i, c in enumerate((BLUE, BLUE_D, AMBER, CORAL)):
         rect(s, i * w, y, w, h, fill=c)
 
 
@@ -161,7 +161,7 @@ def slide_contents(prs):
     w, gap = 2.78, 0.22
     y = 2.70
     pages = ["P.04 – 08", "P.09 – 13", "P.14 – 15", "P.16"]
-    hues = [BLUE, JADE, AMBER, CORAL]
+    hues = [BLUE, BLUE_D, AMBER, CORAL]
     for i, (num, cn, en, l1, l2) in enumerate(items):
         x = MARGIN + i * (w + gap)
         col = hues[i]
@@ -199,8 +199,9 @@ def slide_divider(prs, roman, cn, en, claim_cn, claim_en, stats, page,
     single(tf, "CHAPTER " + roman, first=True, size=9, color=AMBER_L, spc=260, bold=True)
     tf = textbox(s, MARGIN - 0.04, 1.74, 6.3, 1.4)
     single(tf, cn, first=True, size=50, color=WHITE, bold=True, line=1.04, space_after=6)
-    single(tf, en, size=17, color=BLUE_L if hue is BLUE else hue, space_after=0)
-    hline(s, MARGIN, 3.66, 1.5, hue, 3.0)
+    accent = BLUE_L if hue in (BLUE, BLUE_D) else hue
+    single(tf, en, size=17, color=accent, space_after=0)
+    hline(s, MARGIN, 3.66, 1.5, accent, 3.0)
     tf = textbox(s, MARGIN, 3.92, 6.1, 0.9)
     single(tf, claim_cn, first=True, size=13.4, color=RGBColor(0xE6, 0xE8, 0xEE),
            line=1.4, space_after=4)
@@ -238,7 +239,7 @@ def slide_overview(prs):
 
     kx, ky = MARGIN, 2.62
     kpis = [("13", " 项", "核心服务", "Core services", BLUE),
-            ("92", "%", "可在营业执照下交付", "Deliverable under business registration", JADE),
+            ("92", "%", "可在营业执照下交付", "Deliverable under business registration", BLUE_D),
             ("5", " 项", "补充服务", "Supplemental offerings", AMBER_D),
             ("1", "", "B2TS 引擎", "Stand-alone engine", CORAL)]
     for i, (num, unit, cn, en, col) in enumerate(kpis):
@@ -261,8 +262,8 @@ def slide_overview(prs):
     C.doughnut(s, x0 - 0.06, y0 + 0.38, cw + 0.1, 3.3,
                ["支柱一", "支柱二", "支柱三", "支柱四"],
                [23, 31, 38, 8],
-               [BLUE, JADE, AMBER, CORAL],
-               hole=58, label_fmt='0%', label_size=9.5, legend_size=8.4)
+               [BLUE, BLUE_D, AMBER_D, CORAL],
+               hole=58, label_fmt='0%', label_size=10, legend_size=8.4)
     tf = textbox(s, x0, y0 + 3.78, cw, 0.5)
     single(tf, "口径：按 13 项核心服务计；补充服务与 B2TS 不计入。", first=True,
            size=7.6, color=MUTED, line=1.25, space_after=1)
@@ -283,7 +284,7 @@ def slide_pillars(prs):
            size=8.6, color=MUTED, space_after=0)
 
     rows = [("支柱三", "中小企业业务发展", "Pillar 3 · SME Business Development", "5", "IC 80% · 4 IC + 1 EC", AMBER),
-            ("支柱二", "职业发展", "Pillar 2 · Career Advancement", "4", "IC 100% · 4 IC", JADE),
+            ("支柱二", "职业发展", "Pillar 2 · Career Advancement", "4", "IC 100% · 4 IC", BLUE_D),
             ("支柱一", "全球准备", "Pillar 1 · Global Readiness", "3", "IC 100% · 3 IC", BLUE),
             ("支柱四", "中国供应链核验", "Pillar 4 · CSCV", "1", "IC 100% · 1 IC", CORAL)]
     y = 2.62
@@ -309,7 +310,7 @@ def slide_pillars(prs):
     single(tf, "Services per pillar", size=8, color=MUTED, space_after=0)
     C.bar(s, x0 + 0.10, y0 + 0.50, 5.35, 3.10,
           ["支柱四 供应链核验", "支柱一 全球准备", "支柱二 职业发展", "支柱三 中小企业"],
-          [1, 3, 4, 5], [CORAL, BLUE, JADE, AMBER],
+          [1, 3, 4, 5], [CORAL, BLUE, BLUE_D, AMBER],
           max_scale=5.6, label_size=11, cat_size=8.6, gap=56)
     tf = textbox(s, x0, y0 + 3.72, 5.2, 0.42)
     single(tf, "条长以最大支柱（5 项）为基准 · 数据来源：服务组合 v5.4", first=True,
@@ -395,7 +396,7 @@ def slide_tracks(prs):
     w, gap = 3.72, 0.28
     for i, (letter, cn, en, desc, caps) in enumerate(tracks):
         x = MARGIN + i * (w + gap)
-        hue = (BLUE, JADE, AMBER)[i]
+        hue = (BLUE, BLUE_D, AMBER)[i]
         card(s, x, 2.60, w, 3.34, fill=tint(hue, 0.06))
         rect(s, x, 2.60, w, 0.075, fill=hue)
         tf = textbox(s, x + 0.26, 2.78, 0.8, 0.32)
@@ -510,7 +511,7 @@ def slide_cscv(prs):
 # ------------------------------------------------------------------ 14 补充服务
 def slide_supplement(prs):
     s = D.add_slide(prs)
-    eyebrow(s, "02", "What We Sell", "五项补充服务", color=JADE)
+    eyebrow(s, "02", "What We Sell", "五项补充服务", color=BLUE_D)
     h1(s, "五项补充服务，门槛很低", "Five supplemental offerings, low entry", )
     tf = textbox(s, MARGIN, 1.80, 9.8, 0.5)
     single(tf, "首次免费、活跃客户享折扣，全部归入第一阶段（IC）。", first=True,
@@ -528,20 +529,20 @@ def slide_supplement(prs):
         yy = y + i * 0.70
         card(s, MARGIN, yy, 9.6, 0.62, fill=CARD)
         tf = textbox(s, MARGIN + 0.22, yy + 0.19, 0.5, 0.3)
-        single(tf, num, first=True, size=9.4, color=JADE, bold=True, spc=120)
+        single(tf, num, first=True, size=9.4, color=BLUE_D, bold=True, spc=120)
         tf = textbox(s, MARGIN + 0.80, yy + 0.10, 3.0, 0.5)
         single(tf, cn, first=True, size=11.4, color=INK, bold=True, space_after=1)
         single(tf, en, size=7.8, color=MUTED, space_after=0)
         tf = textbox(s, MARGIN + 3.86, yy + 0.19, 3.5, 0.3)
         single(tf, detail, first=True, size=8.6, color=INK_SOFT, space_after=0)
-        badge(s, MARGIN + 7.72, yy + 0.15, 1.66, 0.34, price, fill=JADE_PALE,
-              color=JADE_D, size=8.4)
+        badge(s, MARGIN + 7.72, yy + 0.15, 1.66, 0.34, price, fill=BLUE_PALE,
+              color=BLUE_D, size=8.4)
 
-    rect(s, 10.76, 2.52, 1.82, 3.14, fill=JADE_D)
+    rect(s, 10.76, 2.52, 1.82, 3.14, fill=INK_BG)
     tf = textbox(s, 10.96, 2.72, 1.44, 2.8)
-    single(tf, "首次", first=True, size=8, color=JADE_L, spc=140, space_after=2)
+    single(tf, "首次", first=True, size=8, color=BLUE_L, spc=140, space_after=2)
     single(tf, "免费", size=18, color=WHITE, bold=True, space_after=6)
-    single(tf, "活跃客户", size=8, color=JADE_L, spc=140, space_after=2)
+    single(tf, "活跃客户", size=8, color=BLUE_L, spc=140, space_after=2)
     single(tf, "折扣", size=18, color=WHITE, bold=True, space_after=6)
     single(tf, "均不含教学成分", size=8, color=RGBColor(0xC8, 0xCD, 0xD8), line=1.3, space_after=0)
     note(s, "五项均归类为第一阶段 IC：自助、引导或产品化服务，无需办学许可证。",
@@ -611,7 +612,7 @@ def slide_delivery(prs):
     w, gap = 3.72, 0.28
     for i, (cn, en, d, tag, forms) in enumerate(groups):
         x = MARGIN + i * (w + gap)
-        hue = (BLUE, JADE, CORAL)[i]
+        hue = (BLUE, BLUE_D, CORAL)[i]
         card(s, x, 2.52, w, 1.92, fill=tint(hue, 0.07))
         rect(s, x, 2.52, w, 0.075, fill=hue)
         tf = textbox(s, x + 0.26, 2.72, w - 0.5, 0.6)
@@ -719,7 +720,7 @@ def build():
                   [("13", " 项", "支柱核心服务", "Pillar services"),
                    ("5", " 项", "补充服务", "Supplemental"),
                    ("1", " 项", "EC 服务（3.2）", "EC service")],
-                  8, "divider2.jpg", "chapter ii", "我们卖什么", hue=JADE)  # 8
+                  8, "divider2.jpg", "chapter ii", "我们卖什么", hue=BLUE_D)  # 8
     slide_service(prs, 9, ("02", "What We Sell", "支柱一 · 全球准备"),
                   "支柱一 · 全球准备", "Pillar 1 · Global Readiness",
                   "学生、专业人士、家庭：一条链路，从基础到文化适应，再到高级应用。",
@@ -751,7 +752,7 @@ def build():
                   "p2_black.jpg", "示意插图 · 职业发展与领导力", "Illustrative",
                   "16–17 岁申请者须在入营前提交经核实的家长同意书；所有服务均为咨询性质。",
                   "Ages 16–17 need verified parental consent before onboarding; all services "
-                  "are advisory.", row_h=0.84, hue=JADE)
+                  "are advisory.", row_h=0.84, hue=BLUE_D)
     slide_service(prs, 11, ("02", "What We Sell", "支柱三 · 中小企业"),
                   "支柱三 · 中小企业业务发展", "Pillar 3 · SME Business Development",
                   "组合里最大的一块：5 项、38%，也是唯一跨进第二阶段的支柱。",

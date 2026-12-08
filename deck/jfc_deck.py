@@ -3,7 +3,7 @@
 
 骨架取自《JFC CSCV Service Deck v2（现场档案版）》的页型语法
 （眉标 / 大标题 / 英文副题 / 主张句 / 证据块 / 边界注记 / 页脚），
-配色为另一套令牌：石墨 + 青瓷 + 陶土，不复用 CSCV 的墨绿米白与橙金。
+配色用 JFC 品牌色：标志蓝 + 米白 + 琥珀/珊瑚；深色页用深蓝，不用绿色。
 
 本模块只提供壳与块：令牌、文字、线条、图片、页脚。内容与页序在 build_deck.py。
 """
@@ -20,8 +20,8 @@ from pptx.oxml.ns import qn
 from pptx.util import Emu, Inches, Pt
 
 # ---------------------------------------------------------------- 令牌
-# 品牌色取自 JFC 标志：标志蓝 #0860E8 + 暖墨黑；纸面沿用「绿盟米白植物风」的米白，
-# 辅色补青绿、琥珀、珊瑚，形成一套更活泼但不花的多色系统。
+# 品牌色取自 JFC 标志：标志蓝 + 暖墨黑；纸面用米白，辅色用琥珀、珊瑚。
+# 章节/支柱靠蓝（含深蓝）与暖色区分，不再使用绿色页面。
 W, H = 13.333, 7.5
 MARGIN = 0.78
 CONTENT_TOP = 1.86
@@ -38,11 +38,6 @@ BLUE = RGBColor(0x0F, 0x5F, 0xE0)       # 标志蓝
 BLUE_D = RGBColor(0x0A, 0x3C, 0x99)
 BLUE_L = RGBColor(0x93, 0xBC, 0xF7)
 BLUE_PALE = RGBColor(0xE6, 0xEF, 0xFD)
-
-JADE = RGBColor(0x12, 0x87, 0x6B)       # 植物青绿
-JADE_D = RGBColor(0x0A, 0x55, 0x45)
-JADE_L = RGBColor(0x86, 0xCF, 0xB8)
-JADE_PALE = RGBColor(0xE2, 0xF3, 0xEC)
 
 AMBER = RGBColor(0xE2, 0x9E, 0x22)      # 琥珀
 AMBER_D = RGBColor(0xA5, 0x70, 0x12)
