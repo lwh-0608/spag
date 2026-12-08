@@ -39,6 +39,11 @@ BLUE_D = RGBColor(0x0A, 0x3C, 0x99)
 BLUE_L = RGBColor(0x93, 0xBC, 0xF7)
 BLUE_PALE = RGBColor(0xE6, 0xEF, 0xFD)
 
+JADE = RGBColor(0x12, 0x87, 0x6B)       # 植物青绿
+JADE_D = RGBColor(0x0A, 0x55, 0x45)
+JADE_L = RGBColor(0x86, 0xCF, 0xB8)
+JADE_PALE = RGBColor(0xE2, 0xF3, 0xEC)
+
 AMBER = RGBColor(0xE2, 0x9E, 0x22)      # 琥珀
 AMBER_D = RGBColor(0xA5, 0x70, 0x12)
 AMBER_L = RGBColor(0xF5, 0xCF, 0x8A)
@@ -60,7 +65,7 @@ CN = "Hiragino Sans GB"
 EN = "Arial"
 EN_MONO = "Menlo"
 
-SZ_EYEBROW, SZ_H1_CN, SZ_H1_EN = 9.5, 33, 13.5
+SZ_EYEBROW, SZ_H1_CN, SZ_H1_EN = 9.5, 33, 16
 SZ_LEAD_CN, SZ_LEAD_EN = 14.5, 10.5
 SZ_CARD_CN, SZ_CARD_EN = 15, 9.5
 SZ_BODY_CN, SZ_BODY_EN = 11.5, 9

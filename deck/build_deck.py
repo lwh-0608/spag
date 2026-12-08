@@ -19,6 +19,7 @@ from pptx.util import Inches, Pt
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import jfc_charts as C  # noqa: E402
+import postprocess  # noqa: E402
 import jfc_deck as D  # noqa: E402
 from jfc_deck import (AMBER, AMBER_D, AMBER_L, AMBER_PALE, BLUE, BLUE_D,  # noqa: E402
                       BLUE_L, BLUE_PALE, CARD, CORAL, CORAL_D, CORAL_L,
@@ -110,7 +111,7 @@ def slide_cover(prs):
     single(tf, "服务组合", first=True, size=64, color=WHITE, bold=True,
            spc=60, line=1.0)
     tf2 = textbox(s, MARGIN, 3.32, 9.6, 0.5)
-    single(tf2, "JFC Service Portfolio", first=True, size=21,
+    single(tf2, "JFC Service Portfolio", first=True, size=24,
            color=BLUE_L, space_after=0)
 
     hline(s, MARGIN, 4.02, 1.5, AMBER, 2.4)
@@ -165,18 +166,18 @@ def slide_contents(prs):
     for i, (num, cn, en, l1, l2) in enumerate(items):
         x = MARGIN + i * (w + gap)
         col = hues[i]
-        card(s, x, y, w, 2.62, fill=tint(col, 0.07), line=LINE)
+        card(s, x, y, w, 3.02, fill=tint(col, 0.07), line=LINE)
         rect(s, x, y, w, 0.09, fill=col)
         tf = textbox(s, x + 0.24, y + 0.30, w - 0.45, 0.4)
         single(tf, num, first=True, size=11, color=col, bold=True, spc=200)
         tf = textbox(s, x + 0.24, y + 0.72, w - 0.45, 0.5)
-        single(tf, cn, first=True, size=19, color=INK, bold=True, space_after=2)
-        single(tf, en, size=9.4, color=MUTED, space_after=0)
-        hline(s, x + 0.24, y + 1.62, w - 0.48, LINE, 0.75)
-        tf = textbox(s, x + 0.24, y + 1.72, w - 0.45, 0.8)
-        single(tf, l1, first=True, size=10.4, color=INK_SOFT, line=1.3, space_after=3)
-        single(tf, l2, size=8.0, color=MUTED, line=1.25, space_after=0)
-        tf = textbox(s, x + 0.24, y + 2.22, w - 0.45, 0.24)
+        single(tf, cn, first=True, size=17, color=INK, bold=True, space_after=2)
+        single(tf, en, size=17, color=MUTED, space_after=0)
+        hline(s, x + 0.24, y + 1.66, w - 0.48, LINE, 0.75)
+        tf = textbox(s, x + 0.24, y + 1.78, w - 0.45, 1.0)
+        single(tf, l1, first=True, size=9.6, color=INK_SOFT, line=1.3, space_after=3)
+        single(tf, l2, size=9.6, color=MUTED, line=1.25, space_after=0)
+        tf = textbox(s, x + 0.24, y + 2.62, w - 0.45, 0.24)
         single(tf, pages[i], first=True, size=7.4, color=col, spc=120, bold=True)
     footer(s, *SECTIONS[2], 2, TOTAL)
     return s
@@ -234,8 +235,8 @@ def slide_overview(prs):
     tf = textbox(s, MARGIN, 1.80, 7.2, 0.6)
     single(tf, "13 项核心服务落在四大支柱；5 项补充服务与 B2TS 引擎单独计数。",
            first=True, size=11.8, color=INK_SOFT, line=1.3, space_after=2)
-    single(tf, "Thirteen core services across four pillars; supplemental offerings and "
-               "the B2TS engine are counted separately.", size=8.6, color=MUTED, line=1.3)
+    single(tf, "Thirteen core services across four pillars; supplemental and B2TS are "
+               "counted separately.", size=9.6, color=MUTED, line=1.3)
 
     kx, ky = MARGIN, 2.62
     kpis = [("13", " 项", "核心服务", "Core services", BLUE),
@@ -294,9 +295,9 @@ def slide_pillars(prs):
         rect(s, MARGIN, yy, 0.055, 0.80, fill=col)
         tf = textbox(s, MARGIN + 0.22, yy + 0.13, 1.0, 0.3)
         single(tf, num, first=True, size=8.4, color=col, bold=True, spc=80)
-        tf = textbox(s, MARGIN + 1.02, yy + 0.08, 3.4, 0.66)
-        single(tf, cn, first=True, size=12.4, color=INK, bold=True, space_after=1)
-        single(tf, en, size=8, color=MUTED, space_after=1)
+        tf = textbox(s, MARGIN + 1.02, yy + 0.08, 3.6, 0.68)
+        single(tf, cn, first=True, size=10.8, color=INK, bold=True, space_after=1)
+        single(tf, en, size=10.8, color=MUTED, space_after=1)
         single(tf, mix, size=7.6, color=INK_SOFT, space_after=0)
         tf = textbox(s, MARGIN + 4.62, yy + 0.14, 0.8, 0.5)
         single(tf, cnt, first=True, size=24, color=col, bold=True, align=PP_ALIGN.RIGHT,
@@ -424,18 +425,19 @@ def slide_tracks(prs):
 
 
 # ------------------------------------------------------------------ 服务页
-def service_rows(s, x, y, rows, *, w=6.4, row_h=0.86, gap=0.10, hue=BLUE):
+def service_rows(s, x, y, rows, *, w=6.4, row_h=0.86, gap=0.09, hue=BLUE,
+                 sz=10.6, sz_detail=7.8):
     for i, (no, cn, en, detail, phase) in enumerate(rows):
         yy = y + i * (row_h + gap)
         card(s, x, yy, w, row_h, fill=tint(hue, 0.06))
         rect(s, x, yy, 0.055, row_h, fill=hue)
-        tf = textbox(s, x + 0.20, yy + 0.13, 0.62, 0.3)
+        tf = textbox(s, x + 0.20, yy + row_h * 0.5 - 0.12, 0.62, 0.3)
         single(tf, no, first=True, size=9, color=hue, bold=True, spc=60)
-        h = row_h - 0.14
-        tf = textbox(s, x + 0.82, yy + 0.10, w - 1.95, h)
-        single(tf, cn, first=True, size=11.4, color=INK, bold=True, space_after=1)
-        single(tf, en, size=7.4, color=MUTED, space_after=1)
-        single(tf, detail, size=8, color=INK_SOFT, line=1.15, space_after=0)
+        h = row_h - 0.10
+        tf = textbox(s, x + 0.82, yy + 0.07, w - 1.95, h)
+        single(tf, cn, first=True, size=sz, color=INK, bold=True, space_after=1)
+        single(tf, en, size=sz, color=MUTED, space_after=1)
+        single(tf, detail, size=sz_detail, color=INK_SOFT, line=1.15, space_after=0)
         tf = textbox(s, x + w - 1.02, yy + 0.15, 0.86, 0.28)
         single(tf, phase, first=True, size=7.6, color=CORAL if "EC" in phase else TEAL,
                bold=True, align=PP_ALIGN.RIGHT, spc=40)
@@ -455,14 +457,16 @@ def photo_panel(s, path, x, y, w, h, cap_cn, cap_en, *, scrim=True, fx=0.5):
 
 def slide_service(prs, page, eyebrow_args, title_cn, title_en, claim_cn, claim_en,
                   rows, photo_file, cap_cn, cap_en, note_cn, note_en, *,
-                  phase_note=None, row_h=0.86, hue=BLUE):
+                  phase_note=None, row_h=0.86, hue=BLUE, sz_name=10.6,
+                  sz_detail=7.8):
     s = D.add_slide(prs)
     eyebrow(s, *eyebrow_args, color=hue)
     h1(s, title_cn, title_en)
     tf = textbox(s, MARGIN, 1.78, 7.4, 0.5)
     single(tf, claim_cn, first=True, size=11.2, color=INK_SOFT, line=1.3, space_after=2)
     single(tf, claim_en, size=8.4, color=MUTED, line=1.3, space_after=0)
-    service_rows(s, MARGIN, 2.44, rows, row_h=row_h, hue=hue)
+    service_rows(s, MARGIN, 2.44, rows, row_h=row_h, hue=hue, sz=sz_name,
+                 sz_detail=sz_detail)
     photo_panel(s, os.path.join(PH, photo_file), 7.62, 2.44, 4.95, 3.56,
                 cap_cn, cap_en)
     note(s, note_cn, note_en)
@@ -526,13 +530,13 @@ def slide_supplement(prs):
              ("05", "JFC 录音室", "JFC Recording Studio", "全隔音 · 播客 配音 面试练习", "按时 / 包场")]
     y = 2.52
     for i, (num, cn, en, detail, price) in enumerate(items):
-        yy = y + i * 0.70
-        card(s, MARGIN, yy, 9.6, 0.62, fill=CARD)
+        yy = y + i * 0.72
+        card(s, MARGIN, yy, 9.6, 0.66, fill=CARD)
         tf = textbox(s, MARGIN + 0.22, yy + 0.19, 0.5, 0.3)
         single(tf, num, first=True, size=9.4, color=BLUE_D, bold=True, spc=120)
         tf = textbox(s, MARGIN + 0.80, yy + 0.10, 3.0, 0.5)
-        single(tf, cn, first=True, size=11.4, color=INK, bold=True, space_after=1)
-        single(tf, en, size=7.8, color=MUTED, space_after=0)
+        single(tf, cn, first=True, size=9.8, color=INK, bold=True, space_after=1)
+        single(tf, en, size=9.8, color=MUTED, space_after=0)
         tf = textbox(s, MARGIN + 3.86, yy + 0.19, 3.5, 0.3)
         single(tf, detail, first=True, size=8.6, color=INK_SOFT, space_after=0)
         badge(s, MARGIN + 7.72, yy + 0.15, 1.66, 0.34, price, fill=BLUE_PALE,
@@ -735,7 +739,8 @@ def build():
                   "p1_eastasian.jpg", "示意插图 · 全球准备", "Illustrative",
                   "三项均为咨询与教练性质；第一阶段不含课堂教学、监考与计分教学。",
                   "Advisory and coaching only; no classroom teaching, invigilation or graded "
-                  "instruction at Phase 1.", row_h=1.10, hue=BLUE)
+                  "instruction at Phase 1.", row_h=1.12, hue=BLUE,
+                  sz_name=11.2, sz_detail=8.2)
     slide_service(prs, 10, ("02", "What We Sell", "支柱二 · 职业发展"),
                   "支柱二 · 职业发展", "Pillar 2 · Career Advancement",
                   "从职场新人到高管；青年入口只有一个——2.4 启航计划，走赛道 A。",
@@ -752,7 +757,7 @@ def build():
                   "p2_black.jpg", "示意插图 · 职业发展与领导力", "Illustrative",
                   "16–17 岁申请者须在入营前提交经核实的家长同意书；所有服务均为咨询性质。",
                   "Ages 16–17 need verified parental consent before onboarding; all services "
-                  "are advisory.", row_h=0.84, hue=BLUE_D)
+                  "are advisory.", row_h=0.80, hue=BLUE_D)
     slide_service(prs, 11, ("02", "What We Sell", "支柱三 · 中小企业"),
                   "支柱三 · 中小企业业务发展", "Pillar 3 · SME Business Development",
                   "组合里最大的一块：5 项、38%，也是唯一跨进第二阶段的支柱。",
@@ -771,7 +776,8 @@ def build():
                   "p3_team.jpg", "示意插图 · 中小企业团队", "Illustrative",
                   "服务 3.2 的课堂交付部分转介持牌合作伙伴；3.5 是 B2TS 面向中小企业的交付端。",
                   "The classroom leg of 3.2 is referred to a licensed partner; 3.5 is the "
-                  "SME-facing delivery side of B2TS.", row_h=0.66, hue=AMBER)
+                  "SME-facing delivery side of B2TS.", row_h=0.62, hue=AMBER,
+                  sz_name=9.4, sz_detail=7.2)
     slide_cscv(prs)                                      # 12
     slide_supplement(prs)                                # 13
     slide_compliance(prs)                                # 14
@@ -799,6 +805,11 @@ def build():
     ]
     for sl, txt in zip(prs.slides, notes):
         sl.notes_slide.notes_text_frame.text = txt
+
+    changed = postprocess.equalize(prs)
+    if changed:
+        top = sorted(changed.items(), key=lambda kv: -kv[1])[:6]
+        print("中英同号：", ", ".join(f"{a}→{b}pt ×{n}" for (a, b), n in top))
 
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     prs.save(OUT)
