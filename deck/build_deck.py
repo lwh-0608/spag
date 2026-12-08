@@ -20,10 +20,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import jfc_charts as C  # noqa: E402
 import jfc_deck as D  # noqa: E402
-from jfc_deck import (CARD, CORAL, CORAL_PALE, INK, INK_BG, INK_SOFT, LINE,  # noqa: E402
-                      MARGIN, MUTED, PAPER, TEAL, TEAL_D, TEAL_L, TEAL_PALE,
-                      WHITE, W, H, badge, card, eyebrow, footer, h1, hline, kpi,
-                      note, pair, photo, rect, single, textbox, vline)
+from jfc_deck import (AMBER, AMBER_D, AMBER_L, AMBER_PALE, BLUE, BLUE_D,  # noqa: E402
+                      BLUE_L, BLUE_PALE, CARD, CORAL, CORAL_D, CORAL_L,
+                      CORAL_PALE, INK, INK_BG, INK_SOFT, JADE, JADE_D, JADE_L,
+                      JADE_PALE, LINE, MARGIN, MUTED, PAPER, TEAL, TEAL_D,
+                      TEAL_L, TEAL_PALE, WHITE, W, H, badge, card, chip,
+                      eyebrow, footer, grad_rect, h1, hline, kpi, mix, note,
+                      pair, photo, rect, shade, single, textbox, tint, vline)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PH = os.path.join(HERE, "..", "assets", "photos")
@@ -31,6 +34,12 @@ OUT = os.path.join(HERE, "..", "deliverables", "JFC服务组合_演示版.pptx")
 
 TOTAL = 16
 PHOTO_FX = {"divider2.jpg": 0.70, "divider1.jpg": 0.45}
+
+# 每页的色彩身份：I 蓝 · II 青绿 · III 琥珀 · IV 珊瑚
+PAGE_COLOR = {1: BLUE, 2: BLUE, 3: BLUE, 4: BLUE, 5: BLUE, 6: BLUE, 7: BLUE,
+              8: JADE, 9: BLUE, 10: JADE, 11: AMBER, 12: CORAL,
+              13: JADE, 14: AMBER, 15: CORAL, 16: CORAL}
+DEEP = {BLUE: BLUE_D, JADE: JADE_D, AMBER: AMBER_D, CORAL: CORAL_D}
 SECTIONS = {
     1: ("cover", "封面"),
     2: ("contents", "目录"),
@@ -63,6 +72,14 @@ def veil(slide, x, y, w, h, color, alpha=0.72):
     return sh
 
 
+def color_strip(s, y, h=0.075):
+    """页脚的四色小条：把品牌色系一次说完，用在封面与结尾。"""
+    n = 4
+    w = W / n
+    for i, c in enumerate((BLUE, JADE, AMBER, CORAL)):
+        rect(s, i * w, y, w, h, fill=c)
+
+
 def pageno(i):
     return TOTAL
 
@@ -73,30 +90,31 @@ def slide_cover(prs):
     cover = os.path.join(PH, "cover.jpg")
     if os.path.exists(cover):
         photo(s, cover, 0, 0, W, H, desat=0.62, fx=0.56, fy=0.42)
-        veil(s, 0, 0, W, H, INK, 0.50)
-        # 左半幅再压一层，保证标题可读
-        veil(s, 0, 0, W * 0.52, H, INK, 0.30)
+        veil(s, 0, 0, W, H, BLUE_D, 0.38)
+        # 左半幅再压一层品牌蓝，保证标题可读
+        grad_rect(s, 0, 0, W * 0.70, H, BLUE_D, BLUE_D, angle=0, a1=0.74, a2=0.06)
     if os.path.exists(D.LOGO_WHITE):
         s.shapes.add_picture(D.LOGO_WHITE, Inches(MARGIN), Inches(0.5),
                              height=Inches(0.52))
     tf = textbox(s, W - MARGIN - 3.4, 0.54, 3.4, 0.7)
     single(tf, "SERVICE PORTFOLIO · 服务组合", first=True, size=8.4,
-           color=RGBColor(0x9F, 0xD4, 0xD0), spc=220, bold=True, align=PP_ALIGN.RIGHT)
+           color=WHITE, spc=220, bold=True, align=PP_ALIGN.RIGHT)
     single(tf, "2026 年 3 月 · VERSION 1.0", size=8.4, color=RGBColor(0x7E, 0x84, 0x95),
            spc=220, align=PP_ALIGN.RIGHT, space_after=0)
 
     tf = textbox(s, MARGIN, 1.62, 8.6, 0.36)
     single(tf, "广州玄墨商业咨询有限公司 · JAZZFRONT CONSULTING", first=True,
-           size=9.4, color=RGBColor(0xB9, 0xE2, 0xDE), spc=140)
+           size=9.4, color=AMBER_L, spc=140)
 
     tf = textbox(s, MARGIN - 0.04, 2.12, 9.6, 1.5)
     single(tf, "服务组合", first=True, size=64, color=WHITE, bold=True,
            spc=60, line=1.0)
     tf2 = textbox(s, MARGIN, 3.32, 9.6, 0.5)
     single(tf2, "JFC Service Portfolio", first=True, size=21,
-           color=RGBColor(0x9F, 0xD4, 0xD0), space_after=0)
+           color=BLUE_L, space_after=0)
 
-    hline(s, MARGIN, 4.02, 1.5, RGBColor(0x6F, 0xC4, 0xBE), 2.0)
+    hline(s, MARGIN, 4.02, 1.5, AMBER, 2.4)
+    hline(s, MARGIN + 1.62, 4.02, 0.5, WHITE, 2.4)
 
     tf = textbox(s, MARGIN, 4.30, 8.2, 1.0)
     single(tf, "跨文化素养、职业战略与包容性领导力，合成一个系统。", first=True,
@@ -105,6 +123,7 @@ def slide_cover(prs):
                "one integrated system.", size=10.5,
            color=RGBColor(0xC8, 0xCD, 0xD8), line=1.3, space_after=0)
 
+    color_strip(s, H - 0.075)
     meta = [("主体", "JAZZFRONT CONSULTING 广州玄墨商业咨询有限公司"),
             ("创始人", "Jonathan Paets"),
             ("版本", "2026 年 3 月 · 精简自 18 页服务组合文件"),
@@ -121,8 +140,8 @@ def slide_cover(prs):
 # ------------------------------------------------------------------ 02 目录
 def slide_contents(prs):
     s = D.add_slide(prs)
-    eyebrow(s, "00", "Contents", "目录")
-    h1(s, "这份演示讲四件事", "Four chapters, one argument")
+    eyebrow(s, "00", "Contents", "目录", color=BLUE)
+    h1(s, "这份演示讲四件事", "Four chapters, one argument", )
     tf = textbox(s, MARGIN, 1.78, 10.6, 0.5)
     single(tf, "先把结构说清，再讲卖什么、怎么合规交付，最后说为什么是 JFC。",
            first=True, size=12.5, color=INK_SOFT, space_after=2)
@@ -142,11 +161,14 @@ def slide_contents(prs):
     w, gap = 2.78, 0.22
     y = 2.70
     pages = ["P.04 – 08", "P.09 – 13", "P.14 – 15", "P.16"]
+    hues = [BLUE, JADE, AMBER, CORAL]
     for i, (num, cn, en, l1, l2) in enumerate(items):
         x = MARGIN + i * (w + gap)
-        card(s, x, y, w, 2.62, fill=CARD)
+        col = hues[i]
+        card(s, x, y, w, 2.62, fill=tint(col, 0.07), line=LINE)
+        rect(s, x, y, w, 0.09, fill=col)
         tf = textbox(s, x + 0.24, y + 0.30, w - 0.45, 0.4)
-        single(tf, num, first=True, size=11, color=TEAL, bold=True, spc=200)
+        single(tf, num, first=True, size=11, color=col, bold=True, spc=200)
         tf = textbox(s, x + 0.24, y + 0.72, w - 0.45, 0.5)
         single(tf, cn, first=True, size=19, color=INK, bold=True, space_after=2)
         single(tf, en, size=9.4, color=MUTED, space_after=0)
@@ -155,27 +177,30 @@ def slide_contents(prs):
         single(tf, l1, first=True, size=10.4, color=INK_SOFT, line=1.3, space_after=3)
         single(tf, l2, size=8.0, color=MUTED, line=1.25, space_after=0)
         tf = textbox(s, x + 0.24, y + 2.22, w - 0.45, 0.24)
-        single(tf, pages[i], first=True, size=7.4, color=TEAL, spc=120, bold=True)
+        single(tf, pages[i], first=True, size=7.4, color=col, spc=120, bold=True)
     footer(s, *SECTIONS[2], 2, TOTAL)
     return s
 
 
 # ------------------------------------------------------------------ 03 章节 I
 def slide_divider(prs, roman, cn, en, claim_cn, claim_en, stats, page,
-                  photo_file, section_en, section_cn):
-    s = D.add_slide(prs, INK_BG)
+                  photo_file, section_en, section_cn, hue=BLUE):
+    base = DEEP.get(hue, BLUE_D)
+    s = D.add_slide(prs, base)
     pth = os.path.join(PH, photo_file)
     if os.path.exists(pth):
         photo(s, pth, 7.32, 0, W - 7.32, H, desat=0.52,
               fx=PHOTO_FX.get(photo_file, 0.5))
-        veil(s, 7.32, 0, W - 7.32, H, INK, 0.46)
+        veil(s, 7.32, 0, W - 7.32, H, base, 0.42)
+        grad_rect(s, 6.9, 0, 1.6, H, base, base, angle=0, a1=1.0, a2=0.0)
 
-    tf = textbox(s, MARGIN, 1.34, 6.2, 0.36)
-    single(tf, "CHAPTER " + roman, first=True, size=9, color=TEAL_L, spc=260, bold=True)
+    chip(s, MARGIN, 1.40, AMBER, w=0.16, h=0.36)
+    tf = textbox(s, MARGIN + 0.28, 1.34, 6.0, 0.36)
+    single(tf, "CHAPTER " + roman, first=True, size=9, color=AMBER_L, spc=260, bold=True)
     tf = textbox(s, MARGIN - 0.04, 1.74, 6.3, 1.4)
     single(tf, cn, first=True, size=50, color=WHITE, bold=True, line=1.04, space_after=6)
-    single(tf, en, size=17, color=TEAL_L, space_after=0)
-    hline(s, MARGIN, 3.66, 1.5, TEAL_L, 2.0)
+    single(tf, en, size=17, color=BLUE_L if hue is BLUE else hue, space_after=0)
+    hline(s, MARGIN, 3.66, 1.5, hue, 3.0)
     tf = textbox(s, MARGIN, 3.92, 6.1, 0.9)
     single(tf, claim_cn, first=True, size=13.4, color=RGBColor(0xE6, 0xE8, 0xEE),
            line=1.4, space_after=4)
@@ -192,7 +217,7 @@ def slide_divider(prs, roman, cn, en, claim_cn, claim_en, stats, page,
         if unit:
             r2 = p.add_run()
             r2.text = unit
-            D._font(r2, size=11, bold=True, color=TEAL_L, en=D.EN)
+            D._font(r2, size=11, bold=True, color=AMBER_L, en=D.EN)
         tf = textbox(s, xx, yy + 0.54, 2.0, 0.44)
         single(tf, cn2, first=True, size=9.4, color=RGBColor(0xD5, 0xD9, 0xE2), space_after=1)
         single(tf, en2, size=7.4, color=RGBColor(0x8A, 0x90, 0xA0), space_after=0)
@@ -203,8 +228,8 @@ def slide_divider(prs, roman, cn, en, claim_cn, claim_en, stats, page,
 # ------------------------------------------------------------------ 04 公司概览
 def slide_overview(prs):
     s = D.add_slide(prs)
-    eyebrow(s, "01", "Who We Are", "公司概览")
-    h1(s, "我们卖的不是三份清单，是一个系统", "Not three service lists — one delivery system")
+    eyebrow(s, "01", "Who We Are", "公司概览", color=BLUE)
+    h1(s, "我们卖的不是三份清单，是一个系统", "Not three service lists — one delivery system", )
     tf = textbox(s, MARGIN, 1.80, 7.2, 0.6)
     single(tf, "13 项核心服务落在四大支柱；5 项补充服务与 B2TS 引擎单独计数。",
            first=True, size=11.8, color=INK_SOFT, line=1.3, space_after=2)
@@ -212,13 +237,15 @@ def slide_overview(prs):
                "the B2TS engine are counted separately.", size=8.6, color=MUTED, line=1.3)
 
     kx, ky = MARGIN, 2.62
-    kpis = [("13", " 项", "核心服务", "Core services", TEAL),
-            ("92", "%", "可在营业执照下交付", "Deliverable under business registration", TEAL),
-            ("5", " 项", "补充服务", "Supplemental offerings", CORAL),
+    kpis = [("13", " 项", "核心服务", "Core services", BLUE),
+            ("92", "%", "可在营业执照下交付", "Deliverable under business registration", JADE),
+            ("5", " 项", "补充服务", "Supplemental offerings", AMBER_D),
             ("1", "", "B2TS 引擎", "Stand-alone engine", CORAL)]
     for i, (num, unit, cn, en, col) in enumerate(kpis):
         x = kx + (i % 2) * 3.55
         y = ky + (i // 2) * 1.86
+        rect(s, x - 0.18, y - 0.10, 3.34, 1.42, fill=tint(col, 0.08), line=None)
+        rect(s, x - 0.16, y - 0.10, 0.06, 1.42, fill=col)
         kpi(s, x, y, 3.3, num, unit, cn, en, num_color=col, num_size=44)
     hline(s, MARGIN, 6.10, 6.9, LINE, 0.75)
     tf = textbox(s, MARGIN, 6.20, 6.9, 0.4)
@@ -234,7 +261,7 @@ def slide_overview(prs):
     C.doughnut(s, x0 - 0.06, y0 + 0.38, cw + 0.1, 3.3,
                ["支柱一", "支柱二", "支柱三", "支柱四"],
                [23, 31, 38, 8],
-               [TEAL_L, TEAL, TEAL_D, CORAL],
+               [BLUE, JADE, AMBER, CORAL],
                hole=58, label_fmt='0%', label_size=9.5, legend_size=8.4)
     tf = textbox(s, x0, y0 + 3.78, cw, 0.5)
     single(tf, "口径：按 13 项核心服务计；补充服务与 B2TS 不计入。", first=True,
@@ -247,22 +274,22 @@ def slide_overview(prs):
 # ------------------------------------------------------------------ 05 四大支柱
 def slide_pillars(prs):
     s = D.add_slide(prs)
-    eyebrow(s, "01", "Who We Are", "四大支柱")
-    h1(s, "13 项服务，落在四个支柱", "Thirteen services across four pillars")
+    eyebrow(s, "01", "Who We Are", "四大支柱", color=BLUE)
+    h1(s, "13 项服务，落在四个支柱", "Thirteen services across four pillars", )
     tf = textbox(s, MARGIN, 1.80, 7.0, 0.5)
     single(tf, "支柱一至三由 JFC 直接交付；支柱四是唯一的海外服务。", first=True,
            size=11.6, color=INK_SOFT, line=1.3, space_after=2)
     single(tf, "Pillars 1–3 are delivered directly; Pillar 4 is the only overseas service.",
            size=8.6, color=MUTED, space_after=0)
 
-    rows = [("支柱三", "中小企业业务发展", "Pillar 3 · SME Business Development", "5", "IC 80% · 4 IC + 1 EC", TEAL_D),
-            ("支柱二", "职业发展", "Pillar 2 · Career Advancement", "4", "IC 100% · 4 IC", TEAL),
-            ("支柱一", "全球准备", "Pillar 1 · Global Readiness", "3", "IC 100% · 3 IC", TEAL_L),
+    rows = [("支柱三", "中小企业业务发展", "Pillar 3 · SME Business Development", "5", "IC 80% · 4 IC + 1 EC", AMBER),
+            ("支柱二", "职业发展", "Pillar 2 · Career Advancement", "4", "IC 100% · 4 IC", JADE),
+            ("支柱一", "全球准备", "Pillar 1 · Global Readiness", "3", "IC 100% · 3 IC", BLUE),
             ("支柱四", "中国供应链核验", "Pillar 4 · CSCV", "1", "IC 100% · 1 IC", CORAL)]
     y = 2.62
     for i, (num, cn, en, cnt, mix, col) in enumerate(rows):
         yy = y + i * 0.94
-        card(s, MARGIN, yy, 5.55, 0.80, fill=CARD)
+        card(s, MARGIN, yy, 5.55, 0.80, fill=tint(col, 0.07))
         rect(s, MARGIN, yy, 0.055, 0.80, fill=col)
         tf = textbox(s, MARGIN + 0.22, yy + 0.13, 1.0, 0.3)
         single(tf, num, first=True, size=8.4, color=col, bold=True, spc=80)
@@ -282,7 +309,7 @@ def slide_pillars(prs):
     single(tf, "Services per pillar", size=8, color=MUTED, space_after=0)
     C.bar(s, x0 + 0.10, y0 + 0.50, 5.35, 3.10,
           ["支柱四 供应链核验", "支柱一 全球准备", "支柱二 职业发展", "支柱三 中小企业"],
-          [1, 3, 4, 5], [CORAL, TEAL_L, TEAL, TEAL_D],
+          [1, 3, 4, 5], [CORAL, BLUE, JADE, AMBER],
           max_scale=5.6, label_size=11, cat_size=8.6, gap=56)
     tf = textbox(s, x0, y0 + 3.72, 5.2, 0.42)
     single(tf, "条长以最大支柱（5 项）为基准 · 数据来源：服务组合 v5.4", first=True,
@@ -294,8 +321,8 @@ def slide_pillars(prs):
 # ------------------------------------------------------------------ 06 引擎流程
 def slide_engine(prs):
     s = D.add_slide(prs)
-    eyebrow(s, "01", "Who We Are", "核心引擎")
-    h1(s, "核心引擎：真实任务，双团队并行", "B2TS: real bounties, two teams in parallel")
+    eyebrow(s, "01", "Who We Are", "核心引擎", color=BLUE)
+    h1(s, "核心引擎：真实任务，双团队并行", "B2TS: real bounties, two teams in parallel", )
     tf = textbox(s, MARGIN, 1.80, 9.6, 0.6)
     single(tf, "中小企业发布真实悬赏，两支匿名团队并行交付，客户只看到审核后的成果。",
            first=True, size=11.8, color=INK_SOFT, line=1.3, space_after=2)
@@ -312,19 +339,20 @@ def slide_engine(prs):
     w_step, gap = 2.16, 0.20
     for i, (num, cn, en, d) in enumerate(steps):
         xx = x + i * (w_step + gap)
-        card(s, xx, y, w_step, 2.24, fill=CARD if i != 2 else TEAL_PALE,
-             line=LINE if i != 2 else TEAL_L)
+        card(s, xx, y, w_step, 1.94, fill=tint(BLUE, 0.05) if i != 2 else BLUE_PALE,
+             line=LINE if i != 2 else BLUE_L)
+        rect(s, xx, y, w_step, 0.055, fill=BLUE if i != 2 else BLUE)
         tf = textbox(s, xx + 0.20, y + 0.22, w_step - 0.4, 0.32)
-        single(tf, num, first=True, size=10.4, color=TEAL, bold=True, spc=180)
+        single(tf, num, first=True, size=10.4, color=BLUE, bold=True, spc=180)
         tf = textbox(s, xx + 0.20, y + 0.60, w_step - 0.36, 0.5)
         single(tf, cn, first=True, size=12.6, color=INK, bold=True, line=1.2, space_after=2)
         single(tf, en, size=8, color=MUTED, space_after=0)
-        tf = textbox(s, xx + 0.20, y + 1.52, w_step - 0.36, 0.6)
+        tf = textbox(s, xx + 0.20, y + 1.26, w_step - 0.36, 0.6)
         single(tf, d, first=True, size=8.4, color=INK_SOFT, line=1.25, space_after=0)
         if i < 4:
-            D.arrow_right(s, xx + w_step + 0.012, y + 0.98, 0.176, TEAL_L)
+            D.arrow_right(s, xx + w_step + 0.012, y + 0.86, 0.176, BLUE_L)
 
-    yy = 5.24
+    yy = 5.02
     stats = [("2", " 支", "每项悬赏配两支匿名团队", "Teams per bounty"),
              ("2", " 份", "客户看到前，两份成果均已审核", "Both submissions audited first"),
              ("100", "%", "远程 · 双向匿名", "Remote and anonymised")]
@@ -334,10 +362,10 @@ def slide_engine(prs):
         p = tf.paragraphs[0]
         r = p.add_run()
         r.text = num
-        D._font(r, size=30, bold=True, color=TEAL_D, en=D.EN)
+        D._font(r, size=30, bold=True, color=BLUE_D, en=D.EN)
         r2 = p.add_run()
         r2.text = unit
-        D._font(r2, size=12, bold=True, color=TEAL_D, en=D.EN)
+        D._font(r2, size=12, bold=True, color=BLUE_D, en=D.EN)
         tf = textbox(s, xx, yy + 0.52, 2.8, 0.4)
         single(tf, cn, first=True, size=9.2, color=INK_SOFT, space_after=1)
         single(tf, en, size=7.6, color=MUTED, space_after=0)
@@ -350,8 +378,8 @@ def slide_engine(prs):
 # ------------------------------------------------------------------ 07 三赛道
 def slide_tracks(prs):
     s = D.add_slide(prs)
-    eyebrow(s, "01", "Who We Are", "三大赛道")
-    h1(s, "三条赛道，一套双人领导", "Three tracks, one dual-leadership structure")
+    eyebrow(s, "01", "Who We Are", "三大赛道", color=BLUE)
+    h1(s, "三条赛道，一套双人领导", "Three tracks, one dual-leadership structure", )
     tf = textbox(s, MARGIN, 1.80, 9.8, 0.5)
     single(tf, "每条分布式团队都配一名团队负责人与一名专属教练；自主程度按赛道分级。",
            first=True, size=11.6, color=INK_SOFT, line=1.3, space_after=2)
@@ -367,9 +395,11 @@ def slide_tracks(prs):
     w, gap = 3.72, 0.28
     for i, (letter, cn, en, desc, caps) in enumerate(tracks):
         x = MARGIN + i * (w + gap)
-        card(s, x, 2.60, w, 3.34, fill=CARD)
+        hue = (BLUE, JADE, AMBER)[i]
+        card(s, x, 2.60, w, 3.34, fill=tint(hue, 0.06))
+        rect(s, x, 2.60, w, 0.075, fill=hue)
         tf = textbox(s, x + 0.26, 2.78, 0.8, 0.32)
-        single(tf, letter, first=True, size=13, color=TEAL, bold=True, spc=100)
+        single(tf, letter, first=True, size=13, color=hue, bold=True, spc=100)
         tf = textbox(s, x + 0.26, 3.12, w - 0.5, 0.66)
         single(tf, cn, first=True, size=15, color=INK, bold=True, space_after=2)
         single(tf, en, size=8.2, color=MUTED, space_after=0)
@@ -384,7 +414,7 @@ def slide_tracks(prs):
                 cx = x + w - 0.92 + k * 0.20
                 filled = lvl >= (k + 1)
                 rect(s, cx, yy + j * 0.34 + 0.05, 0.115, 0.115,
-                     fill=TEAL if filled else RGBColor(0xE2, 0xDF, 0xD8),
+                     fill=hue if filled else RGBColor(0xE7, 0xDF, 0xD2),
                      shape=MSO_SHAPE.OVAL)
     note(s, "分级说明：Expert / High / Medium / Basic，为内部派单与客户预期管理的示意分级。",
          "Indicative grading used for internal routing and client expectation-setting.")
@@ -393,12 +423,13 @@ def slide_tracks(prs):
 
 
 # ------------------------------------------------------------------ 服务页
-def service_rows(s, x, y, rows, *, w=6.4, row_h=0.86, gap=0.10):
+def service_rows(s, x, y, rows, *, w=6.4, row_h=0.86, gap=0.10, hue=BLUE):
     for i, (no, cn, en, detail, phase) in enumerate(rows):
         yy = y + i * (row_h + gap)
-        card(s, x, yy, w, row_h, fill=CARD)
+        card(s, x, yy, w, row_h, fill=tint(hue, 0.06))
+        rect(s, x, yy, 0.055, row_h, fill=hue)
         tf = textbox(s, x + 0.20, yy + 0.13, 0.62, 0.3)
-        single(tf, no, first=True, size=9, color=TEAL, bold=True, spc=60)
+        single(tf, no, first=True, size=9, color=hue, bold=True, spc=60)
         h = row_h - 0.14
         tf = textbox(s, x + 0.82, yy + 0.10, w - 1.95, h)
         single(tf, cn, first=True, size=11.4, color=INK, bold=True, space_after=1)
@@ -423,14 +454,14 @@ def photo_panel(s, path, x, y, w, h, cap_cn, cap_en, *, scrim=True, fx=0.5):
 
 def slide_service(prs, page, eyebrow_args, title_cn, title_en, claim_cn, claim_en,
                   rows, photo_file, cap_cn, cap_en, note_cn, note_en, *,
-                  phase_note=None, row_h=0.86):
+                  phase_note=None, row_h=0.86, hue=BLUE):
     s = D.add_slide(prs)
-    eyebrow(s, *eyebrow_args)
+    eyebrow(s, *eyebrow_args, color=hue)
     h1(s, title_cn, title_en)
     tf = textbox(s, MARGIN, 1.78, 7.4, 0.5)
     single(tf, claim_cn, first=True, size=11.2, color=INK_SOFT, line=1.3, space_after=2)
     single(tf, claim_en, size=8.4, color=MUTED, line=1.3, space_after=0)
-    service_rows(s, MARGIN, 2.44, rows, row_h=row_h)
+    service_rows(s, MARGIN, 2.44, rows, row_h=row_h, hue=hue)
     photo_panel(s, os.path.join(PH, photo_file), 7.62, 2.44, 4.95, 3.56,
                 cap_cn, cap_en)
     note(s, note_cn, note_en)
@@ -441,21 +472,21 @@ def slide_service(prs, page, eyebrow_args, title_cn, title_en, claim_cn, claim_e
 # ------------------------------------------------------------------ 10 支柱四
 def slide_cscv(prs):
     s = D.add_slide(prs)
-    eyebrow(s, "02", "What We Sell", "支柱四 · 中国供应链核验")
-    h1(s, "支柱四 · 中国供应链核验", "Pillar 4 · China Supply Chain Verification")
+    eyebrow(s, "02", "What We Sell", "支柱四 · 中国供应链核验", color=CORAL)
+    h1(s, "支柱四 · 中国供应链核验", "Pillar 4 · China Supply Chain Verification", )
     tf = textbox(s, MARGIN, 1.80, 6.6, 0.6)
     single(tf, "只向买家收费，不向工厂收费，不收佣金。", first=True, size=11.8,
            color=INK_SOFT, line=1.3, space_after=2)
     single(tf, "Buyers only: no factory fees, no rebates, no commissions.",
            size=8.6, color=MUTED, space_after=0)
 
-    rect(s, MARGIN, 2.52, 6.62, 3.34, fill=CARD, line=LINE, line_w=0.75)
+    rect(s, MARGIN, 2.52, 6.62, 3.34, fill=tint(CORAL, 0.05), line=LINE, line_w=0.75)
     tf = textbox(s, MARGIN + 0.26, 2.68, 6.0, 0.4)
     single(tf, "美元定价阶梯 · 起步价", first=True, size=10.4, color=INK, bold=True, space_after=1)
     single(tf, "Pricing ladder, published entry price (USD)", size=7.8, color=MUTED, space_after=0)
     C.bar(s, MARGIN - 0.06, 3.08, 6.4, 2.4,
           ["单次报告 800 – 1,500", "季度更新 2,500", "年度复核 6,000"],
-          [800, 2500, 6000], [TEAL_L, TEAL, TEAL_D],
+          [800, 2500, 6000], [CORAL_L, CORAL, CORAL_D],
           max_scale=7200, number_format='"$"#,##0', label_size=10, cat_size=8.8, gap=62)
     tf = textbox(s, MARGIN + 0.26, 5.52, 6.1, 0.3)
     single(tf, "单次报告为区间，条形取起步价 800 美元 · 按项目报价", first=True,
@@ -479,8 +510,8 @@ def slide_cscv(prs):
 # ------------------------------------------------------------------ 14 补充服务
 def slide_supplement(prs):
     s = D.add_slide(prs)
-    eyebrow(s, "02", "What We Sell", "五项补充服务")
-    h1(s, "五项补充服务，门槛很低", "Five supplemental offerings, low entry")
+    eyebrow(s, "02", "What We Sell", "五项补充服务", color=JADE)
+    h1(s, "五项补充服务，门槛很低", "Five supplemental offerings, low entry", )
     tf = textbox(s, MARGIN, 1.80, 9.8, 0.5)
     single(tf, "首次免费、活跃客户享折扣，全部归入第一阶段（IC）。", first=True,
            size=11.6, color=INK_SOFT, line=1.3, space_after=2)
@@ -497,20 +528,20 @@ def slide_supplement(prs):
         yy = y + i * 0.70
         card(s, MARGIN, yy, 9.6, 0.62, fill=CARD)
         tf = textbox(s, MARGIN + 0.22, yy + 0.19, 0.5, 0.3)
-        single(tf, num, first=True, size=9.4, color=TEAL, bold=True, spc=120)
+        single(tf, num, first=True, size=9.4, color=JADE, bold=True, spc=120)
         tf = textbox(s, MARGIN + 0.80, yy + 0.10, 3.0, 0.5)
         single(tf, cn, first=True, size=11.4, color=INK, bold=True, space_after=1)
         single(tf, en, size=7.8, color=MUTED, space_after=0)
         tf = textbox(s, MARGIN + 3.86, yy + 0.19, 3.5, 0.3)
         single(tf, detail, first=True, size=8.6, color=INK_SOFT, space_after=0)
-        badge(s, MARGIN + 7.72, yy + 0.15, 1.66, 0.34, price, fill=TEAL_PALE,
-              color=TEAL_D, size=8.4)
+        badge(s, MARGIN + 7.72, yy + 0.15, 1.66, 0.34, price, fill=JADE_PALE,
+              color=JADE_D, size=8.4)
 
-    rect(s, 10.76, 2.52, 1.82, 3.14, fill=INK_BG)
+    rect(s, 10.76, 2.52, 1.82, 3.14, fill=JADE_D)
     tf = textbox(s, 10.96, 2.72, 1.44, 2.8)
-    single(tf, "首次", first=True, size=8, color=RGBColor(0x7F, 0xCB, 0xC7), spc=140, space_after=2)
+    single(tf, "首次", first=True, size=8, color=JADE_L, spc=140, space_after=2)
     single(tf, "免费", size=18, color=WHITE, bold=True, space_after=6)
-    single(tf, "活跃客户", size=8, color=RGBColor(0x7F, 0xCB, 0xC7), spc=140, space_after=2)
+    single(tf, "活跃客户", size=8, color=JADE_L, spc=140, space_after=2)
     single(tf, "折扣", size=18, color=WHITE, bold=True, space_after=6)
     single(tf, "均不含教学成分", size=8, color=RGBColor(0xC8, 0xCD, 0xD8), line=1.3, space_after=0)
     note(s, "五项均归类为第一阶段 IC：自助、引导或产品化服务，无需办学许可证。",
@@ -522,8 +553,8 @@ def slide_supplement(prs):
 # ------------------------------------------------------------------ 15 合规
 def slide_compliance(prs):
     s = D.add_slide(prs)
-    eyebrow(s, "03", "How We Deliver", "合规框架")
-    h1(s, "92% 的服务，一张营业执照就能交付", "92% of the portfolio needs only a business registration")
+    eyebrow(s, "03", "How We Deliver", "合规框架", color=AMBER_D)
+    h1(s, "92% 的服务，一张营业执照就能交付", "92% of the portfolio needs only a business registration", )
     tf = textbox(s, MARGIN, 1.80, 7.0, 0.5)
     single(tf, "12 项信息咨询直接交付；唯一的 EC 服务转介持牌伙伴。", first=True,
            size=11.6, color=INK_SOFT, line=1.3, space_after=2)
@@ -532,13 +563,13 @@ def slide_compliance(prs):
 
     x0, y0 = MARGIN - 0.10, 2.48
     C.doughnut(s, x0, y0, 4.6, 3.30, ["信息咨询 IC", "教育咨询 EC"], [92, 8],
-               [TEAL, CORAL], hole=64, label_fmt='0%', label_size=11,
+               [BLUE, CORAL], hole=64, label_fmt='0%', label_size=11,
                legend_size=8.6, first_angle=0)
     tf = textbox(s, x0 + 0.12, y0 + 3.30, 4.2, 0.4)
     single(tf, "13 项核心服务：12 项 IC · 1 项 EC（服务 3.2）", first=True,
            size=7.6, color=MUTED, space_after=0)
 
-    panels = [(5.02, "第一阶段 · 信息咨询 IC", "Phase 1 · Information Consulting", TEAL, TEAL_PALE,
+    panels = [(5.02, "第一阶段 · 信息咨询 IC", "Phase 1 · Information Consulting", BLUE, BLUE_PALE,
                ["只需营业执照，无需办学许可证", "咨询、教练、核验与协调性质", "全部 13 项中有 12 项属此列"]),
               (8.82, "第二阶段 · 教育咨询 EC", "Phase 2 · Educational Consulting", CORAL, CORAL_PALE,
                ["需办学许可证", "一律转介持牌合作伙伴", "JFC 绝不无证提供课堂教学"])]
@@ -563,8 +594,8 @@ def slide_compliance(prs):
 # ------------------------------------------------------------------ 16 交付与承诺
 def slide_delivery(prs):
     s = D.add_slide(prs)
-    eyebrow(s, "04", "Why JFC", "交付形式与承诺")
-    h1(s, "六种交付形式，同一套标准", "Six delivery formats, one standard")
+    eyebrow(s, "04", "Why JFC", "交付形式与承诺", color=CORAL)
+    h1(s, "六种交付形式，同一套标准", "Six delivery formats, one standard", )
     tf = textbox(s, MARGIN, 1.80, 9.4, 0.5)
     single(tf, "先定需求，再定形式；所有形式共用同一套阶段分类与保密条款。", first=True,
            size=11.6, color=INK_SOFT, line=1.3, space_after=2)
@@ -580,8 +611,9 @@ def slide_delivery(prs):
     w, gap = 3.72, 0.28
     for i, (cn, en, d, tag, forms) in enumerate(groups):
         x = MARGIN + i * (w + gap)
-        card(s, x, 2.52, w, 1.92, fill=CARD)
-        rect(s, x, 2.52, w, 0.055, fill=TEAL if i < 2 else CORAL)
+        hue = (BLUE, JADE, CORAL)[i]
+        card(s, x, 2.52, w, 1.92, fill=tint(hue, 0.07))
+        rect(s, x, 2.52, w, 0.075, fill=hue)
         tf = textbox(s, x + 0.26, 2.72, w - 0.5, 0.6)
         single(tf, cn, first=True, size=14, color=INK, bold=True, space_after=2)
         single(tf, en, size=8.2, color=MUTED, space_after=0)
@@ -592,8 +624,7 @@ def slide_delivery(prs):
         for k, f in enumerate(forms):
             fw = 0.30 + 0.085 * len(f)
             badge(s, x + 0.26 + k * (fw + 0.12) if k else x + 0.26, fy, fw, 0.28, f,
-                  fill=TEAL_PALE if i < 2 else CORAL_PALE,
-                  color=TEAL_D if i < 2 else RGBColor(0x8C, 0x3A, 0x27), size=7.6)
+                  fill=tint(hue, 0.14), color=shade(hue, 0.22), size=7.6)
 
     tf = textbox(s, MARGIN, 4.70, 5.4, 0.4)
     single(tf, "成果承诺", first=True, size=10.8, color=INK, bold=True, space_after=1)
@@ -602,13 +633,13 @@ def slide_delivery(prs):
                "满意度与能力提升是最终标准", "公开经核实被中小企业直接录用的人数"]
     for i, c in enumerate(commits):
         y = 5.16 + i * 0.34
-        rect(s, MARGIN, y + 0.09, 0.10, 0.10, fill=TEAL, shape=MSO_SHAPE.OVAL)
+        rect(s, MARGIN, y + 0.09, 0.10, 0.10, fill=CORAL, shape=MSO_SHAPE.OVAL)
         tf = textbox(s, MARGIN + 0.24, y, 6.3, 0.3)
         single(tf, c, first=True, size=9.2, color=INK_SOFT, space_after=0)
 
-    rect(s, 7.72, 4.70, 4.85, 1.66, fill=TEAL_PALE, line=TEAL_L, line_w=0.75)
+    rect(s, 7.72, 4.70, 4.85, 1.66, fill=AMBER_PALE, line=AMBER_L, line_w=0.75)
     tf = textbox(s, 7.96, 4.86, 4.4, 1.4)
-    single(tf, "PIPL 闸门", first=True, size=8, color=TEAL_D, spc=160, space_after=3)
+    single(tf, "PIPL 闸门", first=True, size=8, color=AMBER_D, spc=160, space_after=3)
     single(tf, "未核验同意书，不分配任务、不存储数据。", size=10.6, color=INK,
            line=1.35, space_after=3)
     single(tf, "No task is assigned and no data is stored until consent is verified.",
@@ -619,18 +650,19 @@ def slide_delivery(prs):
 
 # ------------------------------------------------------------------ 17 结尾
 def slide_closing(prs, page):
-    s = D.add_slide(prs, INK_BG)
+    deep = mix(INK, BLUE_D, 0.52)
+    s = D.add_slide(prs, deep)
     cover = os.path.join(PH, "closing.jpg")
     if os.path.exists(cover):
-        photo(s, cover, 0, 0, W, H, desat=0.6, fx=0.5)
-        veil(s, 0, 0, W, H, INK, 0.72)
-        veil(s, 0, 0, W * 0.58, H, INK, 0.34)
+        photo(s, cover, 0, 0, W, H, desat=0.58, fx=0.5)
+        veil(s, 0, 0, W, H, deep, 0.58)
+        grad_rect(s, 0, 0, W * 0.74, H, deep, deep, angle=0, a1=0.78, a2=0.04)
     tf = textbox(s, MARGIN, 0.92, 8.6, 0.4)
     single(tf, "04 / WHY JFC · 为什么是 JFC", first=True, size=9,
-           color=RGBColor(0x7F, 0xCB, 0xC7), spc=200, bold=True)
+           color=AMBER_L, spc=200, bold=True)
     tf = textbox(s, MARGIN, 1.30, 8.4, 1.2)
     single(tf, "为什么是 JFC", first=True, size=38, color=WHITE, bold=True, space_after=4)
-    single(tf, "Why JFC", size=14, color=RGBColor(0x9F, 0xD4, 0xD0), space_after=0)
+    single(tf, "Why JFC", size=14, color=AMBER_L, space_after=0)
 
     edges = [("精品灵活", "Boutique & Agile", "高端项目由创始合伙人亲自带，标准合同由资深从业者交付。"),
              ("双文化", "Dual-Cultural", "团队在中国与西方市场两边生活过、工作过。"),
@@ -644,16 +676,19 @@ def slide_closing(prs, page):
         single(tf, en, size=7.8, color=RGBColor(0x8A, 0x90, 0xA0), space_after=2)
         single(tf, d, size=9.2, color=RGBColor(0xD5, 0xD9, 0xE2), line=1.3, space_after=0)
 
+    hline(s, MARGIN, 5.78, 1.2, AMBER, 2.6)
+    hline(s, MARGIN + 1.32, 5.78, 0.34, CORAL, 2.6)
     tf = textbox(s, MARGIN, 5.94, 7.4, 0.5)
     single(tf, "实力优先于学历——经核验的作品集胜过一纸文凭。", first=True,
-           size=12.4, color=RGBColor(0x9F, 0xD4, 0xD0), space_after=2)
+           size=12.4, color=AMBER_L, space_after=2)
     single(tf, "Proof over pedigree: a verified portfolio outweighs a diploma.",
            size=8.4, color=RGBColor(0x8A, 0x90, 0xA0), space_after=0)
 
-    veil(s, 8.62, 1.30, 3.96, 3.52, INK, 0.62)
+    veil(s, 8.62, 1.30, 3.96, 3.52, deep, 0.72)
     rect(s, 8.62, 1.30, 3.96, 3.52, fill=None, line=RGBColor(0x3A, 0x3D, 0x4C), line_w=0.75)
+    color_strip(s, H - 0.075)
     tf = textbox(s, 8.90, 1.52, 3.4, 4.2)
-    single(tf, "下一步", first=True, size=8, color=RGBColor(0x7F, 0xCB, 0xC7), spc=200, space_after=8)
+    single(tf, "下一步", first=True, size=8, color=AMBER_L, spc=200, space_after=8)
     single(tf, "约一次 45 分钟的范围沟通", size=12.6, color=WHITE, bold=True, line=1.35, space_after=10)
     single(tf, "jfc.consulting@outlook.com", size=9, color=RGBColor(0xE6, 0xE8, 0xEE), space_after=4)
     single(tf, "+86 135 3406 5454", size=9, color=RGBColor(0xE6, 0xE8, 0xEE), space_after=4)
@@ -673,7 +708,7 @@ def build():
                   [("13", " 项", "核心服务", "Core services"),
                    ("92", "%", "信息咨询覆盖", "IC coverage"),
                    ("5", " 项", "补充服务", "Supplemental")],
-                  3, "divider1.jpg", "chapter i", "我们是谁")   # 3
+                  3, "divider1.jpg", "chapter i", "我们是谁", hue=BLUE)   # 3
     slide_overview(prs)                                  # 4
     slide_pillars(prs)                                   # 5
     slide_engine(prs)                                    # 6
@@ -684,7 +719,7 @@ def build():
                   [("13", " 项", "支柱核心服务", "Pillar services"),
                    ("5", " 项", "补充服务", "Supplemental"),
                    ("1", " 项", "EC 服务（3.2）", "EC service")],
-                  8, "divider2.jpg", "chapter ii", "我们卖什么")  # 8
+                  8, "divider2.jpg", "chapter ii", "我们卖什么", hue=JADE)  # 8
     slide_service(prs, 9, ("02", "What We Sell", "支柱一 · 全球准备"),
                   "支柱一 · 全球准备", "Pillar 1 · Global Readiness",
                   "学生、专业人士、家庭：一条链路，从基础到文化适应，再到高级应用。",
@@ -699,7 +734,7 @@ def build():
                   "p1_eastasian.jpg", "示意插图 · 全球准备", "Illustrative",
                   "三项均为咨询与教练性质；第一阶段不含课堂教学、监考与计分教学。",
                   "Advisory and coaching only; no classroom teaching, invigilation or graded "
-                  "instruction at Phase 1.", row_h=1.10)
+                  "instruction at Phase 1.", row_h=1.10, hue=BLUE)
     slide_service(prs, 10, ("02", "What We Sell", "支柱二 · 职业发展"),
                   "支柱二 · 职业发展", "Pillar 2 · Career Advancement",
                   "从职场新人到高管；青年入口只有一个——2.4 启航计划，走赛道 A。",
@@ -716,7 +751,7 @@ def build():
                   "p2_black.jpg", "示意插图 · 职业发展与领导力", "Illustrative",
                   "16–17 岁申请者须在入营前提交经核实的家长同意书；所有服务均为咨询性质。",
                   "Ages 16–17 need verified parental consent before onboarding; all services "
-                  "are advisory.", row_h=0.84)
+                  "are advisory.", row_h=0.84, hue=JADE)
     slide_service(prs, 11, ("02", "What We Sell", "支柱三 · 中小企业"),
                   "支柱三 · 中小企业业务发展", "Pillar 3 · SME Business Development",
                   "组合里最大的一块：5 项、38%，也是唯一跨进第二阶段的支柱。",
@@ -735,7 +770,7 @@ def build():
                   "p3_team.jpg", "示意插图 · 中小企业团队", "Illustrative",
                   "服务 3.2 的课堂交付部分转介持牌合作伙伴；3.5 是 B2TS 面向中小企业的交付端。",
                   "The classroom leg of 3.2 is referred to a licensed partner; 3.5 is the "
-                  "SME-facing delivery side of B2TS.", row_h=0.66)
+                  "SME-facing delivery side of B2TS.", row_h=0.66, hue=AMBER)
     slide_cscv(prs)                                      # 12
     slide_supplement(prs)                                # 13
     slide_compliance(prs)                                # 14

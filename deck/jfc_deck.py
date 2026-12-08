@@ -20,26 +20,46 @@ from pptx.oxml.ns import qn
 from pptx.util import Emu, Inches, Pt
 
 # ---------------------------------------------------------------- 令牌
+# 品牌色取自 JFC 标志：标志蓝 #0860E8 + 暖墨黑；纸面沿用「绿盟米白植物风」的米白，
+# 辅色补青绿、琥珀、珊瑚，形成一套更活泼但不花的多色系统。
 W, H = 13.333, 7.5
 MARGIN = 0.78
 CONTENT_TOP = 1.86
 FOOT_Y = H - 0.62
 
-INK = RGBColor(0x1A, 0x1C, 0x26)        # 主文字：石墨
-INK_SOFT = RGBColor(0x3B, 0x3F, 0x4E)   # 次级中文
-MUTED = RGBColor(0x75, 0x78, 0x88)      # 英译 / 注记
-PAPER = RGBColor(0xF5, 0xF3, 0xEE)      # 纸面（暖灰白，非米黄）
-CARD = RGBColor(0xFA, 0xF9, 0xF6)       # 卡片底
+INK = RGBColor(0x1E, 0x1A, 0x18)        # 暖墨黑（近标志黑）
+INK_SOFT = RGBColor(0x45, 0x40, 0x3A)
+MUTED = RGBColor(0x7C, 0x74, 0x69)
+PAPER = RGBColor(0xFB, 0xF7, 0xEF)      # 米白
+CARD = RGBColor(0xFF, 0xFD, 0xF8)
 WHITE = RGBColor(0xFF, 0xFF, 0xFF)
-TEAL = RGBColor(0x0E, 0x7C, 0x7B)       # 主强调：青瓷
-TEAL_D = RGBColor(0x08, 0x51, 0x52)     # 深青
-TEAL_L = RGBColor(0x7F, 0xCB, 0xC7)     # 浅青
-TEAL_PALE = RGBColor(0xE4, 0xF1, 0xF0)
-CORAL = RGBColor(0xC4, 0x5B, 0x41)      # 次强调：陶土
-CORAL_PALE = RGBColor(0xF6, 0xE6, 0xE0)
-LINE = RGBColor(0xDC, 0xD8, 0xD0)
-LINE_DARK = RGBColor(0x3A, 0x3D, 0x4C)
-INK_BG = RGBColor(0x17, 0x19, 0x22)     # 深底页
+
+BLUE = RGBColor(0x0F, 0x5F, 0xE0)       # 标志蓝
+BLUE_D = RGBColor(0x0A, 0x3C, 0x99)
+BLUE_L = RGBColor(0x93, 0xBC, 0xF7)
+BLUE_PALE = RGBColor(0xE6, 0xEF, 0xFD)
+
+JADE = RGBColor(0x12, 0x87, 0x6B)       # 植物青绿
+JADE_D = RGBColor(0x0A, 0x55, 0x45)
+JADE_L = RGBColor(0x86, 0xCF, 0xB8)
+JADE_PALE = RGBColor(0xE2, 0xF3, 0xEC)
+
+AMBER = RGBColor(0xE2, 0x9E, 0x22)      # 琥珀
+AMBER_D = RGBColor(0xA5, 0x70, 0x12)
+AMBER_L = RGBColor(0xF5, 0xCF, 0x8A)
+AMBER_PALE = RGBColor(0xFC, 0xF0, 0xD8)
+
+CORAL = RGBColor(0xE1, 0x4E, 0x38)      # 珊瑚
+CORAL_D = RGBColor(0xA5, 0x33, 0x22)
+CORAL_L = RGBColor(0xF3, 0xA7, 0x96)
+CORAL_PALE = RGBColor(0xFC, 0xE6, 0xDF)
+
+LINE = RGBColor(0xE6, 0xDE, 0xD0)
+LINE_DARK = RGBColor(0x3A, 0x40, 0x55)
+INK_BG = RGBColor(0x0B, 0x1C, 0x3D)     # 深底页：深蓝而非纯黑
+
+# 兼容旧引用（图表与页面里按 TEAL/CORAL 取主/辅色）
+TEAL, TEAL_D, TEAL_L, TEAL_PALE = BLUE, BLUE_D, BLUE_L, BLUE_PALE
 
 CN = "Hiragino Sans GB"
 EN = "Arial"
@@ -178,6 +198,50 @@ def rect(slide, x, y, w, h, *, fill=None, line=None, line_w=0.9,
     return sh
 
 
+def mix(c1, c2, t=0.5):
+    """两个 RGBColor 线性混合；t=0 取 c1，t=1 取 c2。"""
+    return RGBColor(int(c1[0] + (c2[0] - c1[0]) * t),
+                    int(c1[1] + (c2[1] - c1[1]) * t),
+                    int(c1[2] + (c2[2] - c1[2]) * t))
+
+
+def tint(c, t=0.12):
+    """把颜色按 t 混入米白纸面，用作卡片底。"""
+    return mix(PAPER, c, t)
+
+
+def shade(c, t=0.18):
+    return mix(c, RGBColor(0, 0, 0), t)
+
+
+def grad_rect(slide, x, y, w, h, c1, c2, *, angle=90, a1=1.0, a2=1.0):
+    """线性渐变矩形（用于封面/章节页的色带与柔化过渡）。"""
+    sh = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x), Inches(y),
+                                Inches(w), Inches(h))
+    _no_style(sh)
+    sh.shadow.inherit = False
+    sh.line.fill.background()
+    fill = sh.fill
+    fill.gradient()
+    stops = fill.gradient_stops
+    for stop, color, alpha in ((stops[0], c1, a1), (stops[1], c2, a2)):
+        stop.color.rgb = color
+        srgb = stop.color._xFill.find(qn("a:srgbClr"))
+        if srgb is not None and alpha < 1.0:
+            el = etree.SubElement(srgb, qn("a:alpha"))
+            el.set("val", str(int(alpha * 100000)))
+    try:
+        fill.gradient_angle = angle
+    except Exception:
+        pass
+    return sh
+
+
+def chip(slide, x, y, color, *, w=0.30, h=0.085):
+    """眉标前的小色块，用来给每一章/每一支柱建立色彩身份。"""
+    return rect(slide, x, y, w, h, fill=color)
+
+
 def hline(slide, x, y, w, color=LINE, weight=1.0):
     ln = slide.shapes.add_connector(1, Inches(x), Inches(y), Inches(x + w), Inches(y))
     _no_style(ln)
@@ -268,7 +332,10 @@ def grade_photo(src, dst, *, desat=0.70, shadow_tint=(0.10, 0.30, 0.34),
 
 # ---------------------------------------------------------------- 页壳
 def eyebrow(slide, num, en, cn, *, color=TEAL, y=0.56, x=MARGIN):
-    tf = textbox(slide, x, y, 9.2, 0.28)
+    # 页顶细色带：每页用自己那一章的颜色，读起来有节奏
+    rect(slide, 0, 0, W, 0.085, fill=color)
+    chip(slide, x, y + 0.045, color, w=0.24, h=0.085)
+    tf = textbox(slide, x + 0.36, y, 8.9, 0.28)
     p = tf.paragraphs[0]
     r = p.add_run()
     r.text = f"{num} / {en.upper()} · {cn}"
@@ -277,11 +344,13 @@ def eyebrow(slide, num, en, cn, *, color=TEAL, y=0.56, x=MARGIN):
 
 
 def h1(slide, cn, en, *, x=MARGIN, y=0.92, w=10.8, color=INK, en_color=MUTED,
-       size_cn=SZ_H1_CN, size_en=SZ_H1_EN):
+       size_cn=SZ_H1_CN, size_en=SZ_H1_EN, rule=None):
     tf = textbox(slide, x, y, w, 1.0)
     pair(tf, cn, en, first=True, size_cn=size_cn, size_en=size_en,
          color_cn=color, color_en=en_color, bold_cn=True, gap_cn_en=4,
          space_after=0, line=1.06)
+    if rule is not None:
+        hline(slide, x, y + 1.02, 0.86, rule, 3.0)
     return tf
 
 
