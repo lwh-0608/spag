@@ -1,0 +1,29 @@
+{
+  "summary": {
+    "doc": "JFC_Doc_Standard_Sample_v1",
+    "standard": "v1.0",
+    "pages": 1,
+    "pie": 1,
+    "column": 1,
+    "data_pages": 1,
+    "fail": 0,
+    "warn": 0,
+    "verdict": "PASS"
+  },
+  "pages": [
+    {
+      "page": 1,
+      "cover": false,
+      "chars": 1389,
+      "paras": 1,
+      "numbers": 20,
+      "table": false,
+      "head": true,
+      "pie": 1,
+      "column": 1,
+      "chart_src": 2,
+      "data": true
+    }
+  ],
+  "findings": []
+}
