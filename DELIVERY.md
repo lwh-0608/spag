@@ -60,3 +60,12 @@ soffice --headless --convert-to pdf --outdir deliverables "deliverables/JFC服�
 - 预览 PDF 由 LibreOffice 导出；PowerPoint 内个别字距可能略有差异（文本均为可编辑文本，非图片）。
 - 照片为示意插图，非 JFC 客户、员工或合作方；不得当作人物背书使用。
 - 定价与阶段分类以源文件 v5.4 为准；若 v5.4 之后有修订，需同步更新第 12–14 页。
+
+## 交付记录
+
+- 2026-12-08 11:23 已发来源飞书群 `oc_9fbae5cace679f1974eb3068c6221fd5`：
+  - 清单消息（post）`om_x100b7e43ccca54b8c38a4da04f168b5`
+  - `JFC服务组合_演示版.pptx` `om_x100b7e43cc6d3ca8c086502a692545b`
+  - `JFC服务组合_演示版_预览.pdf` `om_x100b7e43cc3cb8acc06a5bd3f1b5360`
+  - 另有一条同名 PPTX 重复上传（`om_x100b7e43cc8670a8dd5291fd35128b0`），内容相同，可忽略或撤回。
+- 本目录与 `~/Desktop/JFC_Output/02_演示文稿/` 各存一份成品。
