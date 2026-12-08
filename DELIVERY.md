@@ -98,4 +98,10 @@ soffice --headless --convert-to pdf --outdir deliverables "deliverables/JFC服�
   - 清单消息（post）`om_x100b7e4e2446f0b4c4a5579e8c47736`
   - `JFC服务组合_演示版.pptx` `om_x100b7e4e247c40acc366160d105ab97`
   - `JFC服务组合_演示版_预览.pdf` `om_x100b7e4e2410d8a8c0a036d94cd5f03`
+- 2026-12-08 14:44 owner 上传优化前的 `JFC服务组合_演示版.pptx` 并要求「做同优化」；
+  核对该上传件与 7d8cb94 版面一致（文字逐段相同，仅第 4 页英文副句为旧写法），
+  v4（652353f）即所需结果，14:52 另补发一份 pptx / PDF
+  （`om_x100b7e4edea2d4a4c1d89a125fdc5f0` / `om_x100b7e4ede09c0a4c1e7f4574d3d9cb`，内容同 v4，重复件可忽略）。
+- 中英同号 before/after 视觉证据：`qa/evidence/same-size/`（before = 14:44 上传的优化前版本，
+  after = 652353f 重建版；同页、同画布、同配色，LibreOffice 26.2.6.3 / 100 dpi）。
 - 本目录与 `~/Desktop/JFC_Output/02_演示文稿/` 各存一份成品。
