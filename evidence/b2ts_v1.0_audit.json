@@ -1,0 +1,196 @@
+{
+  "summary": {
+    "doc": "B2TS_Program_Internal_Guide_v1.0",
+    "standard": "v1.0",
+    "pages": 11,
+    "pie": 0,
+    "column": 0,
+    "data_pages": 8,
+    "fail": 6,
+    "warn": 0,
+    "verdict": "FAIL"
+  },
+  "pages": [
+    {
+      "page": 1,
+      "cover": true,
+      "chars": 600,
+      "paras": 0,
+      "numbers": 6,
+      "table": false,
+      "head": false,
+      "pie": 0,
+      "column": 0,
+      "chart_src": 0,
+      "data": true
+    },
+    {
+      "page": 2,
+      "cover": false,
+      "chars": 1890,
+      "paras": 2,
+      "numbers": 18,
+      "table": false,
+      "head": true,
+      "pie": 0,
+      "column": 0,
+      "chart_src": 0,
+      "data": true
+    },
+    {
+      "page": 3,
+      "cover": false,
+      "chars": 2661,
+      "paras": 1,
+      "numbers": 7,
+      "table": false,
+      "head": true,
+      "pie": 0,
+      "column": 0,
+      "chart_src": 0,
+      "data": true
+    },
+    {
+      "page": 4,
+      "cover": false,
+      "chars": 1964,
+      "paras": 1,
+      "numbers": 1,
+      "table": false,
+      "head": true,
+      "pie": 0,
+      "column": 0,
+      "chart_src": 0,
+      "data": false
+    },
+    {
+      "page": 5,
+      "cover": false,
+      "chars": 1770,
+      "paras": 1,
+      "numbers": 7,
+      "table": false,
+      "head": true,
+      "pie": 0,
+      "column": 0,
+      "chart_src": 0,
+      "data": true
+    },
+    {
+      "page": 6,
+      "cover": false,
+      "chars": 1467,
+      "paras": 2,
+      "numbers": 4,
+      "table": false,
+      "head": true,
+      "pie": 0,
+      "column": 0,
+      "chart_src": 0,
+      "data": true
+    },
+    {
+      "page": 7,
+      "cover": false,
+      "chars": 1366,
+      "paras": 1,
+      "numbers": 3,
+      "table": true,
+      "head": true,
+      "pie": 0,
+      "column": 0,
+      "chart_src": 0,
+      "data": true
+    },
+    {
+      "page": 8,
+      "cover": false,
+      "chars": 1563,
+      "paras": 0,
+      "numbers": 1,
+      "table": false,
+      "head": true,
+      "pie": 0,
+      "column": 0,
+      "chart_src": 0,
+      "data": false
+    },
+    {
+      "page": 9,
+      "cover": false,
+      "chars": 1617,
+      "paras": 1,
+      "numbers": 7,
+      "table": false,
+      "head": true,
+      "pie": 0,
+      "column": 0,
+      "chart_src": 0,
+      "data": true
+    },
+    {
+      "page": 10,
+      "cover": false,
+      "chars": 488,
+      "paras": 1,
+      "numbers": 1,
+      "table": true,
+      "head": true,
+      "pie": 0,
+      "column": 0,
+      "chart_src": 0,
+      "data": true
+    },
+    {
+      "page": 11,
+      "cover": false,
+      "chars": 2153,
+      "paras": 1,
+      "numbers": 13,
+      "table": false,
+      "head": true,
+      "pie": 0,
+      "column": 0,
+      "chart_src": 0,
+      "data": true
+    }
+  ],
+  "findings": [
+    {
+      "rule": "R4",
+      "level": "FAIL",
+      "page": 2,
+      "msg": "单页 1890 字符 > 1800（密排）"
+    },
+    {
+      "rule": "R4",
+      "level": "FAIL",
+      "page": 3,
+      "msg": "单页 2661 字符 > 1800（密排）"
+    },
+    {
+      "rule": "R4",
+      "level": "FAIL",
+      "page": 4,
+      "msg": "单页 1964 字符 > 1800（密排）"
+    },
+    {
+      "rule": "R4",
+      "level": "FAIL",
+      "page": 11,
+      "msg": "单页 2153 字符 > 1800（密排）"
+    },
+    {
+      "rule": "R8",
+      "level": "FAIL",
+      "page": 0,
+      "msg": "含数据但无饼图（构成）"
+    },
+    {
+      "rule": "R9",
+      "level": "FAIL",
+      "page": 0,
+      "msg": "含数据但无柱状图（对比）"
+    }
+  ]
+}
