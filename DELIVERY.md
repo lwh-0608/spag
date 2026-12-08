@@ -13,6 +13,7 @@ Levi 2026-12-08 在飞书（`om_x100b7e42176394a4df8272ed7ad108f`）提出：「
 | 已装入知识库 | `~/Desktop/JFC知识库/30_知识/文档信息分层与图表规范.md` + `CLAUDE.md` 硬规范 + 两份工作流互链 + 索引重建 | 以后会话自动套用 |
 | 已装入模版 | `_模板/JFC 文件模版 · 服务组合体/jfc_standards.py`、`build*.py --strict` 闸门、README §2.7 | 出片即体检，缺图/密排直接 FAIL |
 | 长期记忆 | `~/.dsh/AGENTS.md`「文档交付硬规范」 | 不依赖知识库也能生效 |
+| 顺带修好的阻塞项 | 模版 `build.py` / `build_b2ts.py` | 模版搬进知识库后 `assets/` 在脚本同级，原代码仍找 `../assets`，两处构建直接 `FileNotFoundError`；改为先找同级、再回落旧路径 |
 
 ## 怎么验证
 
@@ -21,6 +22,14 @@ PY=/Library/Frameworks/Python.framework/Versions/3.13/bin/python3
 cd demo && $PY build_demo.py                 # 出片 + 闸门，应 PASS
 cd .. && $PY evidence/audit_b2ts.py          # B2TS v1.0 体检，应 FAIL 6
 $PY ~/Desktop/JFC知识库/scripts/vault.py lint # 0 新增问题（仅 2 篇历史日报孤儿）
+端到端跑通（复制到 `/tmp` 跑的，避免污染知识库）：
+
+```
+$ python3 build_b2ts.py --strict
+✓ 出片：B2TS_Program_Internal_Guide_v1.0.pdf (4.0 MB)
+Pages: 11
+✓ 版式体检：11 页均无溢出
+判定：FAIL（FAIL 6 / WARN 0）        # 闸门 --strict → 退出码 1，交付被拦住
 ```
 
 ## 未做（不编造）
