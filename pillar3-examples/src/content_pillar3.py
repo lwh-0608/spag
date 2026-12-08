@@ -24,7 +24,7 @@ from jfc_theme import (  # noqa: E402
     BLUE, BLUE_D, BLUE_L, GOLD, GREY,
 )
 
-VERSION = "v1.1"
+VERSION = "v1.2"
 ISSUE_DATE_EN = "December 7, 2026"
 ISSUE_DATE_CN = "2026 年 12 月 7 日"
 EMAIL = "jfc.consulting@outlook.com"
@@ -57,6 +57,46 @@ def case_card(tag: str, tag_cn: str, title: str, title_cn: str, rows: list[tuple
         f'<div style="font-size:7.4pt;color:#5B6779;line-height:1.4;margin-top:.6mm">{esc(title_cn)}</div>'
         f'{body}</div>'
     )
+
+
+FIELD_CN = {"Profile": "画像", "Trigger": "触发点", "Scope": "采购范围",
+            "Decision": "决策链", "Price": "价格", "Test": "成功判据"}
+
+
+def CASE(tag: str, tag_cn: str, title: str, title_cn: str,
+         rows: list[tuple[str, str, str]], color: str = "#1E5FA8") -> dict:
+    """案例数据（不再直接出卡片 HTML）：由 case_table() 渲染成两例对照表。"""
+    return dict(tag=tag, tag_cn=tag_cn, title=title, title_cn=title_cn,
+                rows=rows, color=color)
+
+
+def _short(tag: str) -> str:
+    return " · ".join(tag.split(" · ")[:2])
+
+
+def case_table(a: dict, b: dict) -> str:
+    """两例对照表：维度 | 案例 A（中小企业） | 案例 B（大企业）。"""
+    heads = [("Dimension", "维度"),
+             (_short(a["tag"]), _short(a["tag_cn"])),
+             (_short(b["tag"]), _short(b["tag_cn"]))]
+    body = []
+    for i, (label, *_rest) in enumerate(a["rows"]):
+        _, acn, aen = a["rows"][i]
+        _, bcn, ben = b["rows"][i]
+        body.append([(FIELD_CN.get(label, label), label), (acn, aen), (bcn, ben)])
+    strip = (
+        f'<div style="display:grid;grid-template-columns:12% 44% 44%;gap:0;'
+        f'padding:3.2mm 4mm 0">'
+        f'<div></div>'
+        f'<div style="padding-right:4mm;border-bottom:.22mm solid #DCE3EC;padding-bottom:2.2mm">'
+        f'<b style="font-size:8.4pt;color:#1B2A4A">{esc(a["title"])}</b>'
+        f'<span style="display:block;font-size:7.2pt;color:#5B6779;margin-top:.6mm">{esc(a["title_cn"])}</span></div>'
+        f'<div style="padding-right:2mm;border-bottom:.22mm solid #DCE3EC;padding-bottom:2.2mm">'
+        f'<b style="font-size:8.4pt;color:#1B2A4A">{esc(b["title"])}</b>'
+        f'<span style="display:block;font-size:7.2pt;color:#5B6779;margin-top:.6mm">{esc(b["title_cn"])}</span></div>'
+        f'</div>'
+    )
+    return strip + table(heads, body, widths=["12%", "44%", "44%"])
 
 
 def step_table(rows: list[tuple[str, str, str, str, str]]) -> str:
@@ -264,7 +304,7 @@ def howto() -> str:
 
 # ── 04 3.1 双例 ────────────────────────────────────────────────────────────
 def s31_cases() -> str:
-    sme = case_card(
+    sme = CASE(
         "SME · 40 PEOPLE · CROSS-BORDER E-COMMERCE", "中小企业 · 40 人 · 跨境电商（广州）",
         "Case A — The owner who interviews by instinct",
         "案例 A —— 靠感觉面试的老板",
@@ -283,7 +323,7 @@ def s31_cases() -> str:
              "Three hiring managers run a structured interview unaided; eight managers each log two real feedback conversations."),
         ], color="#1E5FA8")
 
-    ent = case_card(
+    ent = CASE(
         "LARGE · 800 PEOPLE · MANUFACTURING GROUP", "大企业 · 800 人 · 制造集团中国区",
         "Case B — The standard that has to survive us",
         "案例 B —— 必须离开我们也活得下去的标准",
@@ -307,9 +347,8 @@ def s31_cases() -> str:
   <p class="en">Four tools, two very different purchase orders: an SME buys the four modules as a rescue kit, a large enterprise buys them as a standard to be taught by its own people.</p>
   <p class="cn">四件工具，两种完全不同的采购单：中小企业把它当救火套装买，大企业把它当一套要由自己人教下去的标准买。</p>
 
-  <div class="grid2" style="margin:0 0 3.2mm">
-    {sme}
-    {ent}
+  <div class="card" style="margin:0 0 3.2mm;padding:0;overflow:hidden">
+    {case_table(sme, ent)}
   </div>
 
   <div class="note">
@@ -382,7 +421,7 @@ def s31_method() -> str:
 
 # ── 06 3.2 双例 ────────────────────────────────────────────────────────────
 def s32_cases() -> str:
-    sme = case_card(
+    sme = CASE(
         "SME · 120 STUDENTS · PRIVATE LEARNING CENTRE", "中小企业 · 120 名学生 · 民办培训中心",
         "Case A — Three children the teachers cannot reach",
         "案例 A —— 三个老师接不住的孩子",
@@ -401,7 +440,7 @@ def s32_cases() -> str:
              "Every teacher writes one three-tier lesson plan; two raters score the same lesson within one band."),
         ], color="#1E5FA8")
 
-    ent = case_card(
+    ent = CASE(
         "LARGE · 12 CAMPUSES · K12 GROUP", "大企业 · 12 校区 · K12 教育集团",
         "Case B — One standard, twelve campuses",
         "案例 B —— 一套标准，十二个校区",
@@ -425,9 +464,8 @@ def s32_cases() -> str:
   <p class="en">The IC leg is the framework, the rubrics and the classroom language. The EC leg is the classroom itself, and it is always delivered by a licensed partner — this split is what makes the service sellable to a school.</p>
   <p class="cn">IC 一段是框架、量规与课堂用语；EC 一段是课堂本身，一律由持牌伙伴交付——正是这个切分，让这项服务对学校可卖。</p>
 
-  <div class="grid2" style="margin:0 0 3.2mm">
-    {sme}
-    {ent}
+  <div class="card" style="margin:0 0 3.2mm;padding:0;overflow:hidden">
+    {case_table(sme, ent)}
   </div>
 
   <div class="note red">
@@ -500,7 +538,7 @@ def s32_method() -> str:
 
 # ── 08 3.3 双例 ────────────────────────────────────────────────────────────
 def s33_cases() -> str:
-    sme = case_card(
+    sme = CASE(
         "SME · 150 PEOPLE · SAAS", "中小企业 · 150 人 · SaaS（广州 + 远程 30 人）",
         "Case A — Everyone suspects it, nobody can prove it",
         "案例 A —— 所有人都怀疑，没人拿得出证据",
@@ -519,7 +557,7 @@ def s33_cases() -> str:
              "Survey response at 70% or above; each action has an owner and a 90-day milestone; the same instrument is re-run."),
         ], color="#1E5FA8")
 
-    ent = case_card(
+    ent = CASE(
         "LARGE · 3,000 PEOPLE · FOREIGN-INVESTED MANUFACTURING", "大企业 · 3,000 人 · 外资制造（五厂）",
         "Case B — The number the group will not accept",
         "案例 B —— 总部不会认的那个数字",
@@ -543,9 +581,8 @@ def s33_cases() -> str:
   <p class="en">The product is credible evidence plus three actions. A small client buys the first honest read of its own climate; a large client buys a number its group will accept, and a badge it can show a buyer.</p>
   <p class="cn">产品是「可信的证据 + 三条行动」。小客户买的是对自己氛围的第一次诚实读数；大客户买的是总部肯认的数字，以及一个能给客户看的徽章。</p>
 
-  <div class="grid2" style="margin:0 0 3.2mm">
-    {sme}
-    {ent}
+  <div class="card" style="margin:0 0 3.2mm;padding:0;overflow:hidden">
+    {case_table(sme, ent)}
   </div>
 
   <div class="note">
@@ -618,7 +655,7 @@ def s33_method() -> str:
 
 # ── 10 3.4 双例 ────────────────────────────────────────────────────────────
 def s34_cases() -> str:
-    sme = case_card(
+    sme = CASE(
         "SME · 60 PEOPLE · EXPORT BRAND", "中小企业 · 60 人 · 出海消费品牌",
         "Case A — Twenty minutes in front of German distributors",
         "案例 A —— 在德国经销商面前讲二十分钟",
@@ -637,7 +674,7 @@ def s34_cases() -> str:
              "Runs 18 minutes within one; five listeners repeat the opening claim the same way; all ten questions have answers."),
         ], color="#1E5FA8")
 
-    ent = case_card(
+    ent = CASE(
         "LARGE · 5,000 PEOPLE · LISTED GROUP", "大企业 · 5,000 人 · 上市集团",
         "Case B — Eight executives, twelve countries, one story",
         "案例 B —— 八位高管、十二个国家、一个故事",
@@ -661,9 +698,8 @@ def s34_cases() -> str:
   <p class="en">An SME buys one speaker's twenty minutes. A large enterprise buys eight speakers saying the same thing in twelve markets — same service, different unit of work.</p>
   <p class="cn">中小企业买的是一个人的二十分钟；大企业买的是八个人在十二个市场说同一件事——同一项服务，计量单位不同。</p>
 
-  <div class="grid2" style="margin:0 0 3.2mm">
-    {sme}
-    {ent}
+  <div class="card" style="margin:0 0 3.2mm;padding:0;overflow:hidden">
+    {case_table(sme, ent)}
   </div>
 
   <div class="note">
@@ -736,7 +772,7 @@ def s34_method() -> str:
 
 # ── 12 3.5 双例 ────────────────────────────────────────────────────────────
 def s35_cases() -> str:
-    sme = case_card(
+    sme = CASE(
         "SME · 25 PEOPLE · TRADING COMPANY", "中小企业 · 25 人 · 外贸公司",
         "Case A — Three hires the company will never make",
         "案例 A —— 这家公司永远不会招的三个人",
@@ -755,7 +791,7 @@ def s35_cases() -> str:
              "70% or more selected on first version; each bounty within seven working days; zero factual errors."),
         ], color="#1E5FA8")
 
-    ent = case_card(
+    ent = CASE(
         "LARGE · 800 PEOPLE · GROUP MARKETING", "大企业 · 800 人 · 集团市场部",
         "Case B — Procurement, SLA and a queue that never empties",
         "案例 B —— 采购、SLA，和一条永远清不完的队",
@@ -779,9 +815,8 @@ def s35_cases() -> str:
   <p class="en">Not a separate product — the SME-facing side of the B2TS engine. The SME buys capacity it will never hire; the enterprise buys a queue with an SLA and a paper trail.</p>
   <p class="cn">这不是独立产品，而是 B2TS 引擎面向中小企业的交付端。中小企业买的是永远不会招的那份人力；大企业买的是一条带 SLA 和留痕的队列。</p>
 
-  <div class="grid2" style="margin:0 0 3.2mm">
-    {sme}
-    {ent}
+  <div class="card" style="margin:0 0 3.2mm;padding:0;overflow:hidden">
+    {case_table(sme, ent)}
   </div>
 
   <div class="note blue">
@@ -976,17 +1011,19 @@ def dataview_mix() -> str:
 
   <div class="grid2" style="align-items:stretch;margin-bottom:3.2mm">
     <div class="card" style="display:flex;flex-direction:column">
-      <div style="display:flex;gap:5mm;align-items:center">
-        {donut([(80, BLUE), (20, GOLD)], "80%", "IC only", size_mm=34)}
-        <div>
-          {block_title("Pillar 3 in detail", "支柱三内部构成")}
-          <div class="cap" style="margin-top:1.4mm">4 of 5 IC-only; 3.2 is IC + EC<br>5 项中 4 项仅 IC，3.2 为 IC + EC</div>
+      <div>
+        {block_title("Pillar 3 in detail", "支柱三内部构成")}
+        <div style="display:flex;gap:6mm;margin:2.6mm 0 2mm;align-items:flex-end">
+          <div><div style="font-size:22pt;font-weight:700;color:#1E5FA8;line-height:1">4</div>
+            <div style="font-size:7pt;color:#5B6779;margin-top:.6mm">IC only<span style="display:block;color:#1B2A4A">仅 IC</span></div></div>
+          <div><div style="font-size:22pt;font-weight:700;color:#C8963E;line-height:1">1</div>
+            <div style="font-size:7pt;color:#5B6779;margin-top:.6mm">IC + EC<span style="display:block;color:#1B2A4A">含课堂转介</span></div></div>
+          <div style="font-size:7.2pt;color:#5B6779;line-height:1.45;padding-bottom:1mm">3.2 is the only one with an EC leg<br>3.2 是唯一含 EC 的一项</div>
         </div>
       </div>
       <div style="margin-top:2.4mm">{stat_rows([
-          ("5", "services in Pillar 3", "支柱三服务数"),
-          ("4", "IC-only", "仅 IC"),
-          ("1", "IC + EC (3.2, classroom referred out)", "IC + EC（3.2，课堂转介）"),
+          ("5", "services in Pillar 3, all delivered by JFC", "支柱三服务数，均由 JFC 直接交付"),
+          ("0", "classroom hours we teach ourselves", "我们自己上的课时数"),
       ])}</div>
     </div>
     <div class="card">
@@ -1028,8 +1065,8 @@ def dataview_price() -> str:
     ]
     inner = f'''<div class="pad">
   {head("16", "DATA VIEW · 数据视图", "Price Bands and Delivery Cycle", "价格带与交付周期", cn_block=True)}
-  <p class="en">Every figure below is read off the 2026 price sheet and the method pages of this book — no estimate is introduced. The band chart places each anchor item on one scale; the column chart gives the longest cycle we commit to per service.</p>
-  <p class="cn">下面每个数字都取自 2026 价表与本书的办法页，没有引入估算。区间图把每条锚点条目放在同一量程上；柱状图给出每项服务我们敢承诺的最长周期。</p>
+  <p class="en">Every figure is from the 2026 price sheet and this book's method pages — no estimates. One scale for the bands; the columns give the longest cycle we commit to.</p>
+  <p class="cn">数字全部取自 2026 价表与本书办法页，无估算。区间图把锚点条目放在同一量程上；柱状图给出每项服务敢承诺的最长周期。</p>
 
   <div class="card" style="margin:0 0 3.2mm">
     {block_title("Tier 1 monthly bands · CNY thousands", "一线城市月费区间 · 千元")}
@@ -1055,8 +1092,8 @@ def dataview_price() -> str:
 
   <div class="note red">
     <div class="t">How not to misuse this page · 这一页不要怎么用</div>
-    <div class="en">A band is not a quotation. The bar shows where an item sits, not what a client will pay: scope, tier city and term all move the number. Never read two bars as a price comparison between services — 3.2 and 3.3 are priced from different item sets.</div>
-    <div class="cn">区间不是报价。条形表示条目落在哪一档，不表示客户会付多少：范围、城市档位、合同期都会移动这个数。不要把两根条形的长短读成两项服务的价差——3.2 与 3.3 用的是不同的条目组合。</div>
+    <div class="en">A band is not a quotation: scope, city tier and term all move the number. Never read two bars as a comparison between services — 3.2 and 3.3 use different item sets.</div>
+    <div class="cn">区间不是报价：范围、城市档位、合同期都会移动这个数。不要把两根条形的长短读成两项服务的价差——3.2 与 3.3 用的条目组合不同。</div>
   </div>
 </div>'''
     return page(inner, num=16, total=TOTAL, footer_text=FOOT)

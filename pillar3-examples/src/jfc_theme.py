@@ -387,14 +387,16 @@ def donut(segments: list[tuple[float, str]], label: str, sub: str,
                   f'stroke-dasharray="{dash:.2f} {gap:.2f}" stroke-dashoffset="{-acc / 100 * circ:.2f}" '
                   f'transform="rotate(-90 {c} {c})"/>')
         acc += pct
-    return f'''<svg viewBox="0 0 50 50" width="{size_mm}mm" height="{size_mm}mm">
+    # class="jfc-ring"：jfc_standards 的 R8 闸门按此识别环图（环图是饼图同族）
+    return f'''<div class="jfc-ring" style="display:inline-block;line-height:0">
+<svg viewBox="0 0 50 50" width="{size_mm}mm" height="{size_mm}mm">
   <circle cx="{c}" cy="{c}" r="{r}" fill="none" stroke="#EDF1F7" stroke-width="9"/>
   {parts}
   <text x="{c}" y="{c - 0.6}" text-anchor="middle" font-size="8" font-weight="700"
         fill="{NAVY}" font-family="Helvetica Neue, Arial">{esc(label)}</text>
   <text x="{c}" y="{c + 4}" text-anchor="middle" font-size="3" fill="{GREY}"
         font-family="Helvetica Neue, Arial">{esc(sub)}</text>
-</svg>'''
+</svg></div>'''
 
 
 def columns(rows: list[tuple[str, str, float, str]], max_v: float,

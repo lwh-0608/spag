@@ -6,7 +6,7 @@
 
 ## 交付物
 
-`out/JFC_Pillar3_Worked_Examples_v1.1_CN-EN.pdf` —— A4 竖版 17 页，中英对照，
+`out/JFC_Pillar3_Worked_Examples_v1.2_CN-EN.pdf` —— A4 竖版 17 页，中英对照，
 用《JFC 文件模版 · 服务组合体》（v5.4，2026-12-07 定版）的页型语法出片。
 
 | 页 | 内容 |

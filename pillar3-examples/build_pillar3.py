@@ -5,7 +5,7 @@
 用法：
     /usr/local/bin/python3.13 build_pillar3.py
 产物：
-    out/JFC_Pillar3_Worked_Examples_v1.1_CN-EN.pdf
+    out/JFC_Pillar3_Worked_Examples_v1.2_CN-EN.pdf
     out/html/index.html
     out/png/p01.png … p15.png
 """
@@ -24,7 +24,7 @@ from jfc_theme import render, standalone_html  # noqa: E402
 
 OUT = HERE / "out"
 HTML_DIR = OUT / "html"
-PDF_NAME = "JFC_Pillar3_Worked_Examples_v1.1_CN-EN.pdf"
+PDF_NAME = "JFC_Pillar3_Worked_Examples_v1.2_CN-EN.pdf"
 
 
 def build() -> Path:
